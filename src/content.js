@@ -18,6 +18,11 @@
   ]);
 
   const IS_DEMO_PAGE = /\/demo\/demo\.html$/i.test(window.location.pathname || '') || (document.body && document.body.dataset.skvorlingDemo === '1');
+  // When user has the extension installed AND opens https://skvorling.ru/demo/demo.html,
+  // skip the injected extension content script so the page's built-in interactive demo engine owns the DOM cleanly.
+  if (IS_DEMO_PAGE && window.location.protocol !== 'chrome-extension:' && typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id) {
+    return;
+  }
   let state = null;
   let index = null;
   let effective = null;

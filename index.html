@@ -3,8 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Skvorling (Скворлинг) — Пассивный английский прямо в браузере</title>
+  <title>Skvorling — Пассивный английский прямо в браузере</title>
   <meta name="description" content="Учите английский, просто читая привычные сайты. Умная контекстная подмена слов с учётом русской морфологии, времён и падежей.">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/icon32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="icons/icon16.png">
+  <link rel="shortcut icon" href="favicon.ico">
+  <link rel="apple-touch-icon" sizes="128x128" href="icons/icon128.png">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://skvorling.ru/">
+  <meta property="og:title" content="Skvorling — Пассивный английский прямо в браузере">
+  <meta property="og:description" content="Учите английский, просто читая привычные сайты. 1 330+ слов, живая морфология, 100% бесплатно и локально.">
+  <meta property="og:image" content="https://skvorling.ru/icons/icon128.png">
+  <meta name="theme-color" content="#0d9488">
   <link rel="stylesheet" href="landing.css">
 </head>
 <body data-theme="colorful">
@@ -17,7 +27,7 @@
       <a href="#top" class="brand">
         <img src="icons/icon48.png" alt="Skvorling" class="logo-img" width="34" height="34">
         <span class="brand-text">Skvorling</span>
-        <span class="version-pill" data-skvorling-version>v2.4.0</span>
+        <span class="version-pill" data-skvorling-version>v2.10.0</span>
       </a>
       <nav class="nav-links">
         <a href="#playground">Песочница</a>
@@ -61,7 +71,7 @@
           Как скворец естественно перенимает звуки вокруг себя, так и вы запоминаете английский в обычном чтении: Skvorling мягко подставляет очевидные слова в длинные предложения с учётом времён, причастий и падежей — без уроков и зубрёжки.
         </p>
         <div class="hero-cta">
-          <a href="#install" class="btn btn-primary btn-lg">Установить за 60 секунд →</a>
+          <a href="#install" class="btn btn-primary btn-lg" data-cws-cta="hero">Установить за 60 секунд →</a>
           <a href="demo/demo.html" class="btn btn-secondary btn-lg">👀 Пример работы</a>
         </div>
         <div class="hero-trust">
@@ -69,7 +79,7 @@
           <div class="trust-sep"></div>
           <div class="trust-item"><strong>&lt; 50 мс</strong><span>работает офлайн</span></div>
           <div class="trust-sep"></div>
-          <div class="trust-item"><strong>~160 КБ</strong><span>лёгкое расширение</span></div>
+          <div class="trust-item"><strong>~128 КБ</strong><span>лёгкое расширение</span></div>
         </div>
       </div>
 
@@ -427,18 +437,18 @@
       <div class="section-head">
         <span class="section-eyebrow">Быстрый старт</span>
         <h2>Установка за 60 секунд</h2>
-        <p>Работает <strong>на компьютере</strong> в Google Chrome, Яндекс Браузере, Microsoft Edge, Brave и Arc.</p>
+        <p>Работает <strong>на компьютере</strong> в Google Chrome, Яндекс Браузере, Microsoft Edge, Brave и Arc. <span id="cwsStatusNote">Скоро также в Chrome Web Store — пока установка идёт напрямую за минуту.</span></p>
       </div>
 
       <div class="download-box">
         <div class="download-info">
           <img src="icons/icon48.png" alt="Skvorling" width="44" height="44" style="display:block;">
           <div>
-            <strong>Skvorling <span data-skvorling-version>v2.4.0</span> для Chrome, Яндекс Браузера, Edge, Brave и Arc</strong>
+            <strong>Skvorling <span data-skvorling-version>v2.10.0</span> для Chrome, Яндекс Браузера, Edge, Brave и Arc</strong>
             <p>Полный архив расширения · 1 330+ слов · Manifest V3 · 100% локально и бесплатно</p>
           </div>
         </div>
-        <a href="./skvorling-extension.zip" download="skvorling-extension.zip" class="btn btn-primary btn-lg">⬇️ Скачать расширение (.zip)</a>
+        <a href="./skvorling-extension.zip" download="skvorling-extension.zip" class="btn btn-primary btn-lg" data-cws-cta="install">⬇️ Скачать расширение (.zip)</a>
       </div>
 
       <div class="install-steps">
@@ -496,9 +506,9 @@
     <div class="container">
       <div class="section-head">
         <span class="section-eyebrow">Живая история релизов</span>
-        <h2>Последняя версия: <span class="gradient-text" data-skvorling-version>v2.9.1</span></h2>
+        <h2>Последняя версия: <span class="gradient-text" data-skvorling-version>v2.10.0</span></h2>
         <p>Как проверить свою версию: откройте попап Skvorling (номер рядом с логотипом) или карточку в <code>chrome://extensions</code>.</p>
-        <div class="ver-check-pill" id="verStatusBadge">✓ Вы смотрите актуальную сборку v2.9.1</div>
+        <div class="ver-check-pill" id="verStatusBadge">✓ Вы смотрите актуальную сборку v2.10.0</div>
       </div>
 
       <div class="cl-filters" id="clFilters">
@@ -509,10 +519,18 @@
       </div>
 
       <div class="timeline" id="clTimeline">
-        <div class="tl-item tl-latest" data-cats="product design nlp">
+        <div class="tl-item tl-latest" data-cats="product design">
           <div class="tl-dot pulse-dot"></div>
           <div class="tl-card glow-card">
-            <div class="cl-head"><span class="cl-ver">v2.9.1</span><span class="cl-tag">Актуальная</span><span class="tl-cat">✨ Продукт · 🎨 Лендинг · 🧠 NLP</span></div>
+            <div class="cl-head"><span class="cl-ver">v2.10.0</span><span class="cl-tag">Актуальная</span><span class="tl-cat">✨ Релиз для Chrome Web Store · 🎨 Сайт</span></div>
+            <strong>Подготовка к Chrome Web Store, рабочий фавикон и единый сайт skvorling.ru</strong>
+            <p>Из расширения убраны дубликаты страниц (вес снижен до ~128 КБ), все ссылки из попапа и дашборда ведут на официальный сайт skvorling.ru, добавлена страница политики конфиденциальности (privacy.html), исправлены фавиконка сайта, переключение стиля подсветки в статье-примере и переходы без 404.</p>
+          </div>
+        </div>
+        <div class="tl-item" data-cats="product design nlp">
+          <div class="tl-dot pulse-dot"></div>
+          <div class="tl-card glow-card">
+            <div class="cl-head"><span class="cl-ver">v2.9.1</span><span class="tl-cat">✨ Продукт · 🎨 Сайт · 🧠 NLP</span></div>
             <strong>«Пример работы» вместо «Демо», карточка Википедии и страховка от технических суффиксов</strong>
             <p>Кнопка «Демо» переименована в «Пример работы» по всему продукту (чтобы не создавать ощущения платной или урезанной версии); ссылка на статью о скворце на Википедии вынесена в отдельную карточку под маскотом с идеей «2 полезных дела за раз»; добавлена runtime-защита в NLP-движке от любых технических суффиксов в переводе.</p>
           </div>

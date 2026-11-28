@@ -1,3 +1,38 @@
+// ===== CHROME WEB STORE URL (вставьте ссылку после публикации — кнопки переключатся автоматически) =====
+const CHROME_WEB_STORE_URL = '';
+
+(function initChromeWebStoreCta() {
+  if (!CHROME_WEB_STORE_URL) return;
+  document.addEventListener('DOMContentLoaded', () => {
+    const heroBtn = document.querySelector('[data-cws-cta="hero"]');
+    const navBtn = document.querySelector('[data-cws-cta="nav"]');
+    const instBtn = document.querySelector('[data-cws-cta="install"]');
+    const note = document.getElementById('cwsStatusNote');
+    if (heroBtn) {
+      heroBtn.href = CHROME_WEB_STORE_URL;
+      heroBtn.target = '_blank';
+      heroBtn.rel = 'noopener';
+      heroBtn.textContent = 'Установить из Chrome Web Store →';
+    }
+    if (navBtn) {
+      navBtn.href = CHROME_WEB_STORE_URL;
+      navBtn.target = '_blank';
+      navBtn.rel = 'noopener';
+      navBtn.textContent = 'Chrome Web Store';
+    }
+    if (instBtn) {
+      instBtn.href = CHROME_WEB_STORE_URL;
+      instBtn.removeAttribute('download');
+      instBtn.target = '_blank';
+      instBtn.rel = 'noopener';
+      instBtn.textContent = '🧩 Установить из Chrome Web Store →';
+    }
+    if (note) {
+      note.textContent = 'Доступно в официальном Chrome Web Store — установка в один клик.';
+    }
+  });
+})();
+
 'use strict';
 
 (async function initLanding() {

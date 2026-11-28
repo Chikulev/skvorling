@@ -64,10 +64,15 @@
     inlineStyleGroup.addEventListener('click', async (e) => {
       const btn = e.target.closest('.style-pick[data-style]');
       if (!btn) return;
+      const chosen = btn.dataset.style;
+      inlineStyleGroup.querySelectorAll('.style-pick').forEach((b) => {
+        b.classList.toggle('active', b.dataset.style === chosen);
+      });
       if (window.KontextPageAPI && window.KontextPageAPI.setVisualStyle) {
-        await window.KontextPageAPI.setVisualStyle(btn.dataset.style);
+        await window.KontextPageAPI.setVisualStyle(chosen);
       }
       state = await Storage.loadState();
+      state.settings.visualStyle = chosen;
       syncActive();
     });
   }

@@ -71,6 +71,12 @@
 
   async function loadState() {
     if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) {
+      try {
+        if (typeof localStorage !== 'undefined') {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return mergeWithDefaults(JSON.parse(raw));
+        }
+      } catch (_) {}
       return createDefaultState();
     }
     return new Promise((resolve) => {
@@ -141,6 +147,11 @@
 
   async function saveState(state) {
     if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) {
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+      } catch (_) {}
       return;
     }
     return new Promise((resolve) => {

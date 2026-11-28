@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Политика конфиденциальности — Skvorling</title>
+  <meta name="description" content="Политика конфиденциальности расширения Skvorling (Скворлинг): 100% локальная работа в браузере, без сбора персональных данных и без сторонних серверов.">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="icons/icon16.png">
+  <link rel="shortcut icon" href="favicon.ico">
+  <link rel="apple-touch-icon" sizes="128x128" href="icons/icon128.png">
+  <link rel="stylesheet" href="landing.css">
+  <style>
+    .privacy-wrap { max-width: 820px; margin: 108px auto 72px; padding: 0 22px; }
+    .privacy-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 22px;
+      padding: 36px 40px; box-shadow: 0 14px 36px rgba(15, 23, 42, 0.06);
+    }
+    .privacy-card h1 { font-size: clamp(24px, 3vw, 32px); margin: 0 0 8px; line-height: 1.2; }
+    .privacy-meta { font-size: 13px; color: var(--text-muted); margin-bottom: 26px; }
+    .privacy-card h2 { font-size: 18px; margin: 26px 0 10px; color: var(--text); }
+    .privacy-card p, .privacy-card li { font-size: 15px; line-height: 1.68; color: var(--text-soft); }
+    .privacy-card ul { padding-left: 20px; margin: 8px 0 14px; }
+    .privacy-en { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border); }
+    @media (max-width: 640px) { .privacy-card { padding: 24px 20px; } }
+  </style>
+</head>
+<body data-theme="light">
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="./" class="brand">
+        <img src="icons/icon48.png" alt="Skvorling" class="logo-img" width="34" height="34">
+        <span class="brand-text">Skvorling</span>
+        <span class="version-pill">v2.10.0</span>
+      </a>
+      <div class="nav-actions">
+        <a href="./" class="btn btn-ghost">← На главную</a>
+        <a href="./demo/demo.html" class="btn btn-primary">👀 Пример работы</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="privacy-wrap">
+    <article class="privacy-card">
+      <h1>Политика конфиденциальности Skvorling</h1>
+      <div class="privacy-meta">Обновлено: 28 ноября 2026 г. · Сайт: <a href="https://skvorling.ru">skvorling.ru</a></div>
+
+      <p>Расширение <strong>Skvorling (Скворлинг)</strong> создано для пассивного изучения английского языка прямо во время чтения веб-страниц. Мы уважаем вашу приватность и принципиально не собираем, не продаём и не передаём персональные данные третьим лицам.</p>
+
+      <h2>1. Какие данные обрабатываются</h2>
+      <ul>
+        <li><strong>Текст на открытых страницах:</strong> анализируется исключительно локально в памяти вашего браузера для подбора и подмены отдельных русских слов на английские. Текст страниц никогда не отправляется на внешние серверы.</li>
+        <li><strong>Настройки и прогресс обучения:</strong> выбранный уровень, список освоенных, скрытых и избранных слов, а также статистика просмотров хранятся локально в вашем браузере (<code>chrome.storage.local</code>).</li>
+        <li><strong>Синхронизация (по желанию):</strong> если включена облачная синхронизация Chrome, компактный список статусов слов и настроек синхронизируется напрямую средствами вашего аккаунта Google (<code>chrome.storage.sync</code>). Разработчик не имеет доступа к этим данным.</li>
+      </ul>
+
+      <h2>2. Зачем нужны разрешения браузера</h2>
+      <ul>
+        <li><code>storage</code> — для сохранения ваших настроек, избранных слов и прогресса обучения.</li>
+        <li><code>activeTab</code> — для взаимодействия с текущей открытой вкладкой по клику на иконку расширения (переключение работы, запуск навигатора и обновление счётчика слов).</li>
+        <li><strong>Доступ к содержимому веб-страниц (content scripts):</strong> необходим для локальной подмены отдельных слов в длинных предложениях во время чтения.</li>
+      </ul>
+
+      <h2>3. Аналитика, реклама и передача третьим лицам</h2>
+      <p>В Skvorling отсутствуют сторонние трекеры, рекламные SDK, телеметрия и внешние API-запросы. Расширение работает полностью офлайн. Использование любых данных строго ограничено единственной целью расширения — обучением английскому языку (Chrome Web Store Limited Use).</p>
+
+      <h2>4. Удаление данных и контакты</h2>
+      <p>Вы можете в любой момент сбросить весь прогресс в разделе «Настройки» дашборда или полностью удалить расширение из браузера. По любым вопросам: <a href="https://t.me/Chikulev" target="_blank" rel="noopener">Telegram @Chikulev</a> · <a href="https://chikulev.ru" target="_blank" rel="noopener">chikulev.ru</a>.</p>
+
+      <section class="privacy-en">
+        <h2>English Summary (for Chrome Web Store Review)</h2>
+        <p><strong>Skvorling</strong> processes webpage text <strong>100% locally inside the user's browser</strong> to replace selected Russian words with English equivalents for passive language learning. No browsing history, webpage content, or personal data is ever collected, logged, sold, or transmitted to any developer or third-party server.</p>
+        <ul>
+          <li><code>storage</code>: saves user preferences, vocabulary progress, and starred words in <code>chrome.storage.local</code> and optionally syncs compact progress via the user's own Chrome profile (<code>chrome.storage.sync</code>).</li>
+          <li><code>activeTab</code> &amp; content scripts: applies local in-page word replacement and provides the popup/navigator UI on the active page.</li>
+          <li><strong>Limited Use Compliance:</strong> All data handling strictly serves the extension's single purpose of contextual English vocabulary learning. Contact: <a href="https://chikulev.ru" target="_blank" rel="noopener">chikulev.ru</a> / <a href="https://t.me/Chikulev" target="_blank" rel="noopener">@Chikulev</a>.</li>
+        </ul>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

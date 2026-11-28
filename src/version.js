@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const FALLBACK_VERSION = '2.9.1';
+  const FALLBACK_VERSION = '2.10.0';
 
   function getSkvorlingVersion() {
     try {

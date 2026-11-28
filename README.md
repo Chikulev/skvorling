@@ -29,7 +29,7 @@
 ---
 
 <details>
-<summary>Развёртывание лендинга на GitHub Pages (skvorling.ru)</summary>
+<summary>Развёртывание сайта на GitHub Pages (skvorling.ru)</summary>
 
 1. Загрузите файлы из `skvorling-ru-github-pages.zip` в корень ветки `main` **с сохранением папок** (`icons/`, `src/`, `demo/` — в веб-интерфейсе GitHub перетаскивайте папки целиком).
 2. Включите **Settings → Pages** (`main` / `/ (root)`), проверьте `Custom domain: skvorling.ru` и включите **Enforce HTTPS**.

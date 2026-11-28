@@ -1,5 +1,6 @@
 {
-  "version": "2.9.1",
+  "version": "2.10.0",
   "downloadUrl": "https://skvorling.ru/skvorling-extension.zip",
-  "notes": "«Пример работы» вместо «Демо», карточка Википедии про скворца и runtime-защита от технических суффиксов"
+  "privacyUrl": "https://skvorling.ru/privacy.html",
+  "notes": "Готовность к Chrome Web Store, рабочий фавикон, privacy.html, фикс переключателя подсветки и единые ссылки на skvorling.ru"
 }
