@@ -1,6 +1,6 @@
 {
   "version": "2.10.0",
-  "downloadUrl": "https://skvorling.ru/skvorling-extension.zip",
+  "storeUrl": "https://chromewebstore.google.com/detail/amcebmebglmoomgnfepdpnbeebnjabpf",
   "privacyUrl": "https://skvorling.ru/privacy.html",
-  "notes": "Готовность к Chrome Web Store, рабочий фавикон, privacy.html, фикс переключателя подсветки и единые ссылки на skvorling.ru"
+  "notes": "Skvorling официально опубликован в Chrome Web Store — установка в один клик и автообновления"
 }

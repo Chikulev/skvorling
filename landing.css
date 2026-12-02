@@ -1250,3 +1250,38 @@ body[data-theme="dark"] .wiki-callout-badge {
     justify-content: center;
   }
 }
+
+/* Chrome Web Store 3-step install grid & browser chips */
+.install-steps-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.browser-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.browser-chips span {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-soft);
+  background: var(--bg-soft, rgba(148, 163, 184, 0.14));
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+body[data-theme="dark"] .browser-chips span {
+  background: rgba(148, 163, 184, 0.12);
+}
+@media (max-width: 900px) {
+  .install-steps-3 {
+    grid-template-columns: 1fr;
+  }
+  .browser-chips {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 520px) {
+  .navbar .btn svg { display: none; }
+}

@@ -1,5 +1,5 @@
 // ===== CHROME WEB STORE URL (вставьте ссылку после публикации — кнопки переключатся автоматически) =====
-const CHROME_WEB_STORE_URL = '';
+const CHROME_WEB_STORE_URL = 'https://chromewebstore.google.com/detail/amcebmebglmoomgnfepdpnbeebnjabpf';
 
 (function initChromeWebStoreCta() {
   if (!CHROME_WEB_STORE_URL) return;
@@ -478,17 +478,6 @@ const CHROME_WEB_STORE_URL = '';
   pgInput.addEventListener('input', renderPlayground);
   pgRand.addEventListener('change', renderPlayground);
   document.getElementById('pgRerun').addEventListener('click', renderPlayground);
-
-  const copyBtn = document.getElementById('btnCopyExtUrl');
-  if (copyBtn) {
-    copyBtn.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText('chrome://extensions');
-        copyBtn.textContent = '✓ Скопировано!';
-        setTimeout(() => { copyBtn.textContent = '📋 Скопировать адрес'; }, 1800);
-      } catch (_) {}
-    });
-  }
 
 
   // Interactive Changelog Timeline Filter (v2.6)
