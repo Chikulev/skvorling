@@ -5,121 +5,188 @@
   <link rel="canonical" href="https://skvorling.ru/demo/demo.html">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Skvorling — Пример работы</title>
-  <link rel="icon" type="image/png" sizes="32x32" href="../icons/icon32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="../icons/icon16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../icons/favicon-16.png">
   <link rel="shortcut icon" href="../favicon.ico">
-  <link rel="apple-touch-icon" sizes="128x128" href="../icons/icon128.png">
+  <link rel="apple-touch-icon" sizes="128x128" href="../icons/favicon-128.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600;1,700&family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="../src/theme-init.js"></script>
   <link rel="stylesheet" href="../src/content.css">
   <style>
-    :root {
-      --bg: #060913; --bar: rgba(11, 17, 33, 0.9); --card: #11192e; --hero: linear-gradient(135deg, rgba(99,102,241,0.16), rgba(16,185,129,0.12));
-      --text: #f8fafc; --muted: #94a3b8; --border: rgba(148,163,184,0.18); --accent: #6366f1; --btn: #18233f;
+    :root,
+    html[data-theme="colorful"], body[data-theme="colorful"] {
+      --bg: #f6f3ea; --card: #ffffff; --muted-bg: #ece7d8; --ink: #0c0d10; --soft: #43464f; --muted: #6f727d;
+      --border: rgba(12, 13, 16, 0.11); --border-strong: rgba(12, 13, 16, 0.22);
+      --accent: #00b37e; --vivid: #c8ff3d; --closing-bg: #090a0d; --closing-ink: #f5f4f0; --closing-soft: #a1a4b0;
+      --glow: radial-gradient(50% 45% at 80% 10%, rgba(0, 179, 126, 0.14) 0%, transparent 72%),
+              radial-gradient(45% 40% at 15% 25%, rgba(200, 255, 61, 0.18) 0%, transparent 70%);
     }
-    body[data-theme="light"] {
-      --bg: #f8fafc; --bar: rgba(255,255,255,0.92); --card: #ffffff; --hero: #ffffff;
-      --text: #0f172a; --muted: #475569; --border: rgba(15,23,42,0.10); --accent: #0f172a; --btn: #f1f5f9;
+    html[data-theme="light"], body[data-theme="light"] {
+      --bg: #f8f8f6; --card: #ffffff; --muted-bg: #eceef1; --ink: #0a0b0d; --soft: #4a4c52; --muted: #767880;
+      --border: rgba(10, 11, 13, 0.10); --border-strong: rgba(10, 11, 13, 0.18);
+      --accent: #00a870; --vivid: #c8ff3d; --closing-bg: #eaedf0; --closing-ink: #0a0b0d; --closing-soft: #4a4c52;
+      --glow: none;
     }
-    body[data-theme="colorful"] {
-      --bg: linear-gradient(155deg, #ecfeff 0%, #eef2ff 50%, #fefce8 100%);
-      --bar: rgba(255,255,255,0.88); --card: #ffffff;
-      --hero: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 55%, #fef9c3 100%);
-      --text: #0f172a; --muted: #475569; --border: rgba(79,70,229,0.16); --accent: #4f46e5; --btn: #eef2ff;
+    html[data-theme="dark"], body[data-theme="dark"] {
+      --bg: #090a0d; --card: #111319; --muted-bg: #171a22; --ink: #f5f4f0; --soft: #a1a4b0; --muted: #6e7280;
+      --border: rgba(255, 255, 255, 0.10); --border-strong: rgba(255, 255, 255, 0.18);
+      --accent: #00e599; --vivid: #d4ff3f; --closing-bg: #111319; --closing-ink: #f5f4f0; --closing-soft: #a1a4b0;
+      --glow: radial-gradient(50% 45% at 75% 15%, rgba(0, 229, 153, 0.12) 0%, transparent 72%);
     }
-    * { box-sizing: border-box; }
+
+    *, *::before, *::after { box-sizing: border-box; }
     body {
-      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: var(--bg); color: var(--text); line-height: 1.82; font-size: 17px; min-height: 100vh;
-      transition: background 0.25s ease, color 0.25s ease;
+      margin: 0; padding-bottom: 84px;
+      font-family: "Golos Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg); background-image: var(--glow); background-attachment: fixed;
+      color: var(--ink); font-size: 17.5px; line-height: 1.78; min-height: 100vh;
+      transition: background-color 220ms ease, color 220ms ease;
     }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
     .topbar {
-      background: var(--bar); backdrop-filter: blur(14px); color: var(--text); padding: 12px 24px;
+      position: sticky; top: 0; z-index: 120;
+      background: color-mix(in srgb, var(--bg) 84%, transparent);
+      backdrop-filter: blur(18px) saturate(160%);
       border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
-      position: sticky; top: 0; z-index: 100;
+    }
+    .topbar-inner {
+      max-width: 1120px; margin: 0 auto; padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
     }
     .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .brand-link { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; color: var(--ink); font-weight: 700; font-size: 15.5px; letter-spacing: -0.03em; }
     .ver-pill {
-      font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
-      background: rgba(16, 185, 129, 0.16); color: #059669; border: 1px solid rgba(16, 185, 129, 0.3);
+      font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10.5px; font-weight: 600;
+      padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--muted);
     }
-    body[data-theme="dark"] .ver-pill { color: #6ee7b7; }
-    .controls { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 13px; }
-    .pill-btn {
-      background: var(--btn); border: 1px solid var(--border); color: var(--text);
-      padding: 6px 11px; border-radius: 8px; cursor: pointer; font-size: 12.5px; font-weight: 600;
-      text-decoration: none; transition: 0.15s;
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .seg-pill { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--border-strong); border-radius: 999px; }
+    .theme-mini button, .pill-btn {
+      background: transparent; border: none; color: var(--soft); font-family: inherit;
+      font-size: 12px; font-weight: 600; padding: 6px 11px; border-radius: 999px;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+      transition: all 150ms ease;
     }
-    .pill-btn:hover { border-color: var(--accent); }
-    .pill-btn.active { background: var(--accent); border-color: transparent; color: #fff; }
-    body[data-theme="colorful"] .pill-btn.active { background: linear-gradient(135deg, #06b6d4, #4f46e5); }
-    .theme-mini { display: inline-flex; gap: 3px; padding: 2px; background: var(--btn); border: 1px solid var(--border); border-radius: 8px; }
-    .theme-mini button { background: transparent; border: none; width: 26px; height: 24px; border-radius: 6px; cursor: pointer; font-size: 13px; }
-    .theme-mini button.active { background: var(--accent); }
-    .container { max-width: 820px; margin: 34px auto; padding: 0 20px 72px; }
-    .hero {
-      background: var(--hero); border: 1px solid var(--border);
-      border-radius: 18px; padding: 22px 28px; margin-bottom: 24px;
+    .theme-mini button:hover, .pill-btn:hover { color: var(--ink); }
+    .theme-mini button.active, .seg-pill .pill-btn.active { background: var(--ink); color: var(--bg); }
+    .pill-btn.ctrl-action { border: 1px solid var(--border-strong); color: var(--ink); }
+    .pill-btn.ctrl-action:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .pill-btn.ctrl-cta { background: var(--vivid); color: #090a0d; font-weight: 700; padding: 7px 16px; }
+    .pill-btn.ctrl-cta:hover { background: var(--ink); color: var(--bg); }
+
+    .stage { max-width: 840px; margin: 44px auto 0; padding: 0 24px; }
+    .hero { margin-bottom: 32px; }
+    .hero-kicker {
+      display: inline-flex; align-items: center; gap: 7px; font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      color: #090a0d; background: var(--vivid); padding: 4px 12px; border-radius: 999px; margin-bottom: 16px;
     }
-    .hero h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.28; }
-    .hero p { margin: 0; font-size: 14.5px; color: var(--muted); }
-    article {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 18px; padding: 36px 40px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+    .hero h1 {
+      margin: 0 0 12px; font-size: clamp(32px, 4.8vw, 54px); font-weight: 700;
+      line-height: 1.05; letter-spacing: -0.04em;
     }
-    article h2 { margin-top: 30px; margin-bottom: 10px; font-size: 20px; }
-    article h2:first-child { margin-top: 0; }
-    article p { margin: 0 0 18px; }
+    .hero h1 em { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 700; font-size: 1.12em; }
+    .hero p { margin: 0; font-size: 16.5px; color: var(--soft); max-width: 60ch; }
+
+    #demoArticle {
+      background: var(--card); border: 1px solid var(--border-strong); border-radius: 26px;
+      padding: 44px 48px; transition: opacity 150ms ease;
+    }
+    #demoArticle.is-updating { opacity: 0.45; }
+    #demoArticle h2 { margin: 36px 0 12px; font-size: 24px; font-weight: 700; letter-spacing: -0.03em; }
+    #demoArticle h2:first-child { margin-top: 0; }
+    #demoArticle p { margin: 0 0 18px; }
+
     .callout-widget {
-      background: var(--btn); border: 1px solid var(--border); border-radius: 14px;
-      padding: 16px 20px; margin: 22px 0;
-      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+      margin: 30px 0; padding: 22px 24px; border-radius: 20px;
+      background: var(--muted-bg); border: 1px solid var(--border-strong);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
     }
-    .callout-widget strong { display: block; font-size: 14.5px; margin-bottom: 2px; }
-    .callout-widget span { font-size: 13px; color: var(--muted); }
-    .style-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .callout-widget strong { display: block; font-size: 15.5px; font-weight: 700; margin-bottom: 3px; }
+    .callout-widget span { font-size: 13.5px; color: var(--soft); }
+    .style-pills { display: inline-flex; gap: 3px; padding: 3px; background: var(--card); border: 1px solid var(--border-strong); border-radius: 999px; flex-wrap: wrap; }
     .style-pick {
-      background: var(--card); border: 1.5px solid var(--border); color: var(--text);
-      padding: 7px 12px; border-radius: 9px; cursor: pointer; font-size: 13px; font-weight: 600;
-      transition: 0.15s;
+      background: transparent; border: none; color: var(--soft); font-family: inherit;
+      font-size: 12.5px; font-weight: 600; padding: 7px 14px; border-radius: 999px; cursor: pointer; transition: all 150ms ease;
     }
-    .style-pick.active { border-color: var(--accent); background: rgba(99, 102, 241, 0.14); }
+    .style-pick.active { background: var(--ink); color: var(--bg); }
+
     .short-note {
-      background: var(--btn); border-left: 3px solid var(--accent); padding: 10px 14px;
-      font-size: 14px; color: var(--muted); border-radius: 0 8px 8px 0; margin: 18px 0;
+      margin: 26px 0; padding: 14px 18px; border-radius: 14px;
+      background: var(--muted-bg); border-left: 3px solid var(--accent); font-size: 14.5px; color: var(--soft);
     }
+
+    .closing-card {
+      margin-top: 28px; padding: 34px 38px; border-radius: 26px;
+      background: var(--closing-bg); color: var(--closing-ink);
+      border: 1px solid var(--border-strong);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px;
+    }
+    .closing-card strong { display: block; font-size: 22px; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 4px; }
+    .closing-card span { font-size: 14.5px; color: var(--closing-soft); }
+
+    .telemetry-dock {
+      position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 110;
+      display: flex; align-items: center; gap: 14px; padding: 8px 18px; border-radius: 999px;
+      background: rgba(9, 10, 13, 0.92); backdrop-filter: blur(18px); color: #a1a4b0;
+      border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; white-space: nowrap;
+    }
+    .telemetry-dock strong { color: #ffffff; }
+    .telemetry-dock .td-accent { color: #c8ff3d; font-weight: 700; }
+    .telemetry-dock button {
+      background: rgba(255, 255, 255, 0.10); border: none; color: #ffffff; font-family: inherit;
+      font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+    }
+    .telemetry-dock button:hover { background: #c8ff3d; color: #090a0d; }
+
+    @media (max-width: 680px) {
+      .topbar-inner { padding: 10px 14px; }
+      .stage { padding: 0 16px; margin-top: 28px; }
+      #demoArticle, .closing-card { padding: 24px 20px; }
+      .td-hide-sm { display: none; }
+    }
+  
+    html { background: var(--bg); }
+    html.skv-preload, html.skv-preload * { transition: none !important; }
   </style>
 </head>
 <body data-theme="colorful" data-skvorling-demo="1">
   <header class="topbar" translate="no">
-    <div class="topbar-left">
-      <a href="../" title="На главную skvorling.ru" style="display:flex;align-items:center;text-decoration:none;"><img src="../icons/icon48.png" alt="Skvorling" width="32" height="32" style="display:block;"></a>
-      <div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <strong>Skvorling · Пример работы</strong>
-          <span class="ver-pill" data-skvorling-version>v3.0.0</span>
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a href="../" class="brand-link" title="На главную skvorling.ru">
+          <img src="../icons/icon48.png" alt="Skvorling" width="28" height="28" style="display:block;">
+          <span>Skvorling · Пример</span>
+        </a>
+        <span class="ver-pill" data-skvorling-version>v3.1.0</span>
+      </div>
+      <div class="controls">
+        <div class="seg-pill theme-mini" id="demoThemeGroup" title="Тема оформления">
+          <button type="button" data-theme="light">Свет</button>
+          <button type="button" data-theme="colorful" class="active">Цвет</button>
+          <button type="button" data-theme="dark">Тьма</button>
         </div>
-        <div style="font-size: 12px; color: var(--muted);">Наведение — перевод и форма · Клик — озвучка · Alt+Shift+F — навигатор</div>
+        <div class="seg-pill" role="group" aria-label="Плотность перевода">
+          <button type="button" class="pill-btn" id="btnDemoAuto">Авто</button>
+          <button type="button" class="pill-btn" data-density="1" data-cefr="A1">1</button>
+          <button type="button" class="pill-btn" data-density="3" data-cefr="B1">3</button>
+          <button type="button" class="pill-btn" data-density="5" data-cefr="C1">5</button>
+        </div>
+        <button type="button" class="pill-btn ctrl-action" id="btnDemoNav">Навигатор</button>
+        <a href="../" class="pill-btn ctrl-action">На сайт</a>
+        <a href="https://chromewebstore.google.com/detail/amcebmebglmoomgnfepdpnbeebnjabpf" target="_blank" rel="noopener" class="pill-btn ctrl-cta">Установить →</a>
       </div>
-    </div>
-    <div class="controls">
-      <div class="theme-mini" id="demoThemeGroup" title="Тема оформления">
-        <button type="button" data-theme="light">☀️</button>
-        <button type="button" data-theme="colorful" class="active">🎨</button>
-        <button type="button" data-theme="dark">🌙</button>
-      </div>
-      <button type="button" class="pill-btn" id="btnDemoNav">🔍 Навигатор</button>
-      <button type="button" class="pill-btn" id="btnDemoAuto">Авто</button>
-      <button type="button" class="pill-btn" data-density="1" data-cefr="A1">1 сл.</button>
-      <button type="button" class="pill-btn" data-density="3" data-cefr="B1">3 сл.</button>
-      <button type="button" class="pill-btn" data-density="5" data-cefr="C1">5 сл.</button>
-      <a href="../" class="pill-btn">🌐 На сайт</a>
-      <a href="https://chromewebstore.google.com/detail/amcebmebglmoomgnfepdpnbeebnjabpf" target="_blank" rel="noopener" class="pill-btn active">🧩 Установить</a>
     </div>
   </header>
 
-  <main class="container">
+  <main class="stage">
     <div class="hero" translate="no">
-      <h1>Как работает пассивное чтение в Skvorling</h1>
+      <span class="hero-kicker">Живой движок v3.1.0 · CSS.highlights</span>
+      <h1>Как работает <em>passive</em> чтение в Skvorling</h1>
       <p>Читайте текст в обычном темпе. Переключайте плотность сверху (1 / 3 / 5), наводите на слова для подсказки и пробуйте разные стили подсветки прямо внутри статьи.</p>
     </div>
 
@@ -158,17 +225,25 @@
       <p>Если слово уже хорошо знакомо, достаточно нажать «Знаю», чтобы оно больше не повторялось и уступило место новой лексике; а любое интересное слово всегда можно отметить звёздочкой, чтобы повторить отдельно в дашборде.</p>
     </article>
 
-    <div class="hero" translate="no" style="margin-top: 26px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;">
+    <div class="closing-card" translate="no">
       <div>
-        <strong style="font-size: 18px; display: block; margin-bottom: 4px;">Понравилось, как работает Skvorling?</strong>
-        <span style="font-size: 14px; color: var(--muted);">Установите бесплатное расширение из Chrome Web Store в один клик — работает в Chrome, Яндекс Браузере, Edge, Brave и Arc.</span>
+        <strong>Понравилось, как работает Skvorling?</strong>
+        <span>Установите бесплатное расширение из Chrome Web Store в один клик — работает в Chrome, Яндекс Браузере, Edge, Brave и Arc.</span>
       </div>
-      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-        <a href="https://chromewebstore.google.com/detail/amcebmebglmoomgnfepdpnbeebnjabpf" target="_blank" rel="noopener" class="pill-btn active" style="padding: 10px 18px; font-size: 14px;">🧩 Установить из Chrome Web Store →</a>
-        <a href="../" class="pill-btn" style="padding: 10px 16px; font-size: 14px;">🌐 На сайт skvorling.ru</a>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="https://chromewebstore.google.com/detail/amcebmebglmoomgnfepdpnbeebnjabpf" target="_blank" rel="noopener" class="pill-btn ctrl-cta" style="padding:11px 20px;font-size:14px;">Установить из Chrome Web Store →</a>
+        <a href="../" class="pill-btn ctrl-action" style="padding:11px 16px;font-size:14px;">На сайт skvorling.ru</a>
       </div>
     </div>
   </main>
+
+  <div class="telemetry-dock" translate="no">
+    <span class="td-accent">SKVORLING</span>
+    <span>Слов: <strong id="sbWordCount">0</strong></span>
+    <span class="td-hide-sm">Стиль: <strong id="sbStyleLabel">ПУНКТИР</strong></span>
+    <span class="td-hide-sm" aria-live="polite" aria-atomic="true">→ <strong id="sbHover" style="min-width:12ch;display:inline-block;">—</strong></span>
+    <button type="button" id="sbOpenNav">Навигатор</button>
+  </div>
 
   <script src="../src/version.js"></script>
   <script src="../src/dictionary.js"></script>

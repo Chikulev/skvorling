@@ -46,6 +46,7 @@ const CHROME_WEB_STORE_URL = 'https://chromewebstore.google.com/detail/amcebmebg
 
   function applyTheme(theme) {
     const valid = ['light', 'colorful', 'dark'].includes(theme) ? theme : 'colorful';
+    document.documentElement.dataset.theme = valid;
     document.body.dataset.theme = valid;
     try { localStorage.setItem('skvorling_lp_theme', valid); } catch (_) {}
     if (lpThemeSwitcher) {
@@ -199,7 +200,7 @@ const CHROME_WEB_STORE_URL = 'https://chromewebstore.google.com/detail/amcebmebg
   const PRESETS = {
     morning: {
       packs: [],
-      text: 'Каждое раннее утро я залил кипятком чай и аккуратно поставил его на свой рабочий стол рядом с открытым окном. Пока горячий кофе остывает в любимой кружке, я открываю ноутбук, проверяю важные сообщения от команды и составляю простой список задач на всю неделю.'
+      text: 'В прошлую субботу мы рано вышли из дома, быстро доехали на поезде до старого города и остановились в небольшой гостинице рядом с тихим парком. Вечером друзья долго гуляли по тёмным улицам, обсуждали свежие книги и делились интересными планами на будущее путешествие.'
     },
     tech: {
       packs: ['tech'],
@@ -496,8 +497,69 @@ const CHROME_WEB_STORE_URL = 'https://chromewebstore.google.com/detail/amcebmebg
     });
   }
 
+
+  // Interactive tooltips & audio on Marquee Ribbon words
+  document.querySelectorAll('.mq-word').forEach((span) => {
+    span.addEventListener('mouseenter', () => showTip(span));
+    span.addEventListener('mouseleave', () => scheduleHideTip());
+    span.addEventListener('click', () => speak(span.dataset.en));
+  });
+
   pgInput.value = PRESETS.morning.text;
   renderHero();
   renderProgression();
   renderPlayground();
+})();
+
+// ===== Bilingual Couture Kinetic Hero Word & Specular Mouse Spotlight =====
+(function initCoutureInteractions() {
+  const wrap = document.getElementById('kineticHeroWord');
+  const textEl = document.getElementById('kineticText');
+  const ipaEl = document.getElementById('kineticIpa');
+  if (wrap && textEl && ipaEl) {
+    const frames = [
+      { text: 'familiar', ipa: '/fəˈmɪl.jər/', en: true },
+      { text: 'привычные', ipa: 'RU', en: false },
+      { text: 'living', ipa: '/ˈlɪv.ɪŋ/', en: true },
+      { text: 'живые', ipa: 'RU', en: false },
+      { text: 'favorite', ipa: '/ˈfeɪ.vər.ɪt/', en: true },
+      { text: 'любимые', ipa: 'RU', en: false }
+    ];
+    let idx = 0;
+    let paused = false;
+    wrap.addEventListener('mouseenter', () => { paused = true; });
+    wrap.addEventListener('mouseleave', () => { paused = false; });
+    wrap.addEventListener('click', () => {
+      const cur = frames[idx];
+      if (cur.en && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(cur.text);
+          u.lang = 'en-US';
+          u.rate = 0.9;
+          window.speechSynthesis.speak(u);
+        } catch (_) {}
+      }
+    });
+    setInterval(() => {
+      if (paused) return;
+      idx = (idx + 1) % frames.length;
+      const next = frames[idx];
+      textEl.classList.add('is-swapping');
+      setTimeout(() => {
+        textEl.textContent = next.text;
+        textEl.classList.toggle('is-english', next.en);
+        ipaEl.textContent = next.ipa;
+        textEl.classList.remove('is-swapping');
+      }, 200);
+    }, 2400);
+  }
+
+  document.querySelectorAll('.spotlight-card').forEach((card) => {
+    card.addEventListener('pointermove', (e) => {
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${Math.round(e.clientX - rect.left)}px`);
+      card.style.setProperty('--my', `${Math.round(e.clientY - rect.top)}px`);
+    }, { passive: true });
+  });
 })();

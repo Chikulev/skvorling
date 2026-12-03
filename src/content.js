@@ -576,6 +576,7 @@
     clearTimeout(hoverCloseTimer);
     if (tooltipEl) tooltipEl.style.display = 'none';
     activeTarget = null;
+    document.dispatchEvent(new CustomEvent('skvorling:hover', { detail: null }));
   }
 
   // ==================== Word Navigator (Ctrl+F style) ====================
@@ -760,6 +761,9 @@
         const hit = getWordItemAtPoint(ev.clientX, ev.clientY);
         if (hit !== hoveredWordItem) {
           hoveredWordItem = hit;
+          document.dispatchEvent(new CustomEvent('skvorling:hover', {
+            detail: hit ? { en: hit.en, ipa: hit.ipa, level: hit.level, surface: hit.surface } : null
+          }));
           updateHoverHighlight();
           clearTimeout(hoverOpenTimer);
           if (hit) {

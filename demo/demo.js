@@ -7,13 +7,71 @@
   const buttons = document.querySelectorAll('.pill-btn[data-density]');
   const btnAuto = document.getElementById('btnDemoAuto');
   const btnNav = document.getElementById('btnDemoNav');
+  const sbOpenNav = document.getElementById('sbOpenNav');
   const themeGroup = document.getElementById('demoThemeGroup');
   const inlineStyleGroup = document.getElementById('inlineStyleGroup');
+  const articleEl = document.getElementById('demoArticle');
+  const telWordCount = document.getElementById('telWordCount');
+  const telDensityMode = document.getElementById('telDensityMode');
+  const sbWordCount = document.getElementById('sbWordCount');
+  const sbStyleLabel = document.getElementById('sbStyleLabel');
+
+  const STYLE_NAMES = {
+    underline: 'ПУНКТИР',
+    pill: 'ЗАЛИВКА',
+    minimal: 'БЕЗ ВЫДЕЛЕНИЯ'
+  };
+
+  function countLiveHighlightedWords() {
+    if (typeof CSS !== 'undefined' && CSS.highlights) {
+      let total = 0;
+      for (const name of ['skvorling-word-underline', 'skvorling-word-pill', 'skvorling-word-minimal', 'skvorling-mastered', 'skvorling-starred']) {
+        const h = CSS.highlights.get(name);
+        if (h && typeof h.size === 'number') total += h.size;
+      }
+      if (total > 0) return total;
+    }
+    return document.querySelectorAll('.kontext-word').length;
+  }
+
+  function updateTelemetry() {
+    const count = countLiveHighlightedWords();
+    if (telWordCount) telWordCount.textContent = count > 0 ? String(count) : '—';
+    if (sbWordCount) sbWordCount.textContent = String(count);
+    if (telDensityMode) {
+      telDensityMode.textContent = state.settings.autoProgression
+        ? 'АВТО'
+        : `${state.settings.manualMaxPerSentence || 1} СЛ.`;
+    }
+    if (sbStyleLabel) {
+      const st = (state.settings && state.settings.visualStyle) || 'underline';
+      sbStyleLabel.textContent = STYLE_NAMES[st] || 'ПУНКТИР';
+    }
+  }
+
+  async function triggerReshuffleWithFeedback() {
+    if (articleEl) articleEl.classList.add('is-updating');
+    if (window.KontextPageAPI) await window.KontextPageAPI.reshuffle();
+    setTimeout(() => {
+      if (articleEl) articleEl.classList.remove('is-updating');
+      updateTelemetry();
+    }, 120);
+  }
 
   function applyDemoTheme(t) {
     const valid = ['light', 'colorful', 'dark'].includes(t) ? t : 'colorful';
+    document.documentElement.dataset.theme = valid;
     document.body.dataset.theme = valid;
-    if (themeGroup) {
+    try { localStorage.setItem('skvorling_lp_theme', valid); } catch (_) {}
+    const sbHover = document.getElementById('sbHover');
+  document.addEventListener('skvorling:hover', (e) => {
+    if (!sbHover) return;
+    const d = e.detail;
+    if (!d) { sbHover.textContent = '—'; return; }
+    sbHover.textContent = `${d.surface} · ${d.level}${d.ipa ? ' · ' + d.ipa : ''}`;
+  });
+
+  if (themeGroup) {
       themeGroup.querySelectorAll('button[data-theme]').forEach((b) => {
         b.classList.toggle('active', b.dataset.theme === valid);
       });
@@ -36,9 +94,13 @@
         b.classList.toggle('active', b.dataset.style === curStyle);
       });
     }
+    updateTelemetry();
   }
 
   syncActive();
+  // Catch initial async content.js pass
+  setTimeout(updateTelemetry, 180);
+  setTimeout(updateTelemetry, 600);
 
   if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
     chrome.storage.onChanged.addListener((changes, area) => {
@@ -77,11 +139,11 @@
     });
   }
 
-  if (btnNav) {
-    btnNav.addEventListener('click', () => {
-      if (window.KontextPageAPI) window.KontextPageAPI.openNavigator();
-    });
-  }
+  const openNavHandler = () => {
+    if (window.KontextPageAPI) window.KontextPageAPI.openNavigator();
+  };
+  if (btnNav) btnNav.addEventListener('click', openNavHandler);
+  if (sbOpenNav) sbOpenNav.addEventListener('click', openNavHandler);
 
   buttons.forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -93,7 +155,7 @@
       await Storage.saveState(st);
       state = st;
       syncActive();
-      if (window.KontextPageAPI) await window.KontextPageAPI.reshuffle();
+      await triggerReshuffleWithFeedback();
     });
   });
 
@@ -105,7 +167,7 @@
       await Storage.saveState(st);
       state = st;
       syncActive();
-      if (window.KontextPageAPI) await window.KontextPageAPI.reshuffle();
+      await triggerReshuffleWithFeedback();
     });
   }
 })();
