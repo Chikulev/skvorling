@@ -155,8 +155,10 @@
 
     html, body { max-width: 100%; overflow-x: clip; }
     @media (max-width: 768px) {
-      .topbar { display: none !important; }
-      .stage { margin-top: 20px; }
+      .topbar { display: block !important; }
+      .topbar .controls { display: none !important; }
+      .topbar-inner { justify-content: flex-start; padding: 12px 16px; }
+      .stage { margin-top: 24px; }
       .telemetry-dock { max-width: calc(100vw - 24px); padding: 7px 14px; gap: 10px; }
     }
   </style>
