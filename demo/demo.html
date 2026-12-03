@@ -152,6 +152,13 @@
   
     html { background: var(--bg); }
     html.skv-preload, html.skv-preload * { transition: none !important; }
+
+    html, body { max-width: 100%; overflow-x: clip; }
+    @media (max-width: 768px) {
+      .topbar { display: none !important; }
+      .stage { margin-top: 20px; }
+      .telemetry-dock { max-width: calc(100vw - 24px); padding: 7px 14px; gap: 10px; }
+    }
   </style>
 </head>
 <body data-theme="colorful" data-skvorling-demo="1">
