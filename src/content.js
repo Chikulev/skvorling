@@ -1,20 +1,18 @@
-// Kontext v2.0 Content Script — TreeWalker, Deep Grammar Tooltip, Viewport Tracker & Word Navigator (Ctrl+F style)
+// Skvorling v3.0 Content Script — Zero-DOM-Mutation React-Safe Engine (CSS Custom Highlight API + Span Fallback)
 (function () {
   'use strict';
-
-  if (window.__KONTEXT_INITIALIZED__) return;
-  window.__KONTEXT_INITIALIZED__ = true;
 
   const NLP = window.KontextNLP;
   const Storage = window.KontextStorage;
   const DICT = window.KONTEXT_DICTIONARY || [];
   const getActivePackEntries = window.getActivePackEntries || (() => []);
 
+  if (!NLP || !Storage || DICT.length === 0) return;
+
   const SKIP_TAGS = new Set([
-    'SCRIPT', 'STYLE', 'NOSCRIPT', 'IFRAME', 'OBJECT', 'EMBED',
-    'CODE', 'PRE', 'KBD', 'SAMP', 'VAR', 'TEXTAREA', 'INPUT',
-    'SELECT', 'OPTION', 'BUTTON', 'SVG', 'MATH', 'CANVAS',
-    'NAV', 'HEADER', 'FOOTER', 'HEAD', 'TITLE', 'META', 'LINK', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6'
+    'SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION',
+    'CODE', 'PRE', 'KBD', 'SAMP', 'VAR', 'SVG', 'MATH', 'CANVAS', 'IFRAME',
+    'BUTTON', 'LABEL', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'TITLE'
   ]);
 
   const IS_DEMO_PAGE = /\/demo\/demo\.html$/i.test(window.location.pathname || '') || (document.body && document.body.dataset.skvorlingDemo === '1');
@@ -23,30 +21,50 @@
   if (IS_DEMO_PAGE && window.location.protocol !== 'chrome-extension:' && typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id) {
     return;
   }
+
+  // Zero-DOM-Mutation engine: uses CSS Custom Highlight API (Chrome 105+, Yandex, Edge, Brave, Arc)
+  // Mutates textNode.nodeValue in place without replacing TextNodes -> 100% immune to React/VK removeChild crashes!
+  const USE_HIGHLIGHT_API = (
+    typeof CSS !== 'undefined' &&
+    !!CSS.highlights &&
+    typeof Highlight === 'function' &&
+    typeof Range === 'function'
+  );
+
   let state = null;
   let index = null;
   let effective = null;
-  let pageUsedIds = new Set();
-  let replacedCount = 0;
   let observer = null;
   let intersectionObserver = null;
   let mutationTimer = null;
+  let saveDebounceTimer = null;
+  let replacedCount = 0;
+  let pageUsedIds = new Set();
   let pendingExposureSaves = new Set();
   let pendingExposureTimers = [];
-  let saveDebounceTimer = null;
+  let isInternalMutation = false;
 
-  // Tooltip state
+  // Registry for Zero-DOM-Mutation mode:
+  // Map<Text, { originalText: string, expectedText: string, items: Array<WordItem> }>
+  const modifiedNodes = new Map();
+  // Map<Element, Set<Text>> for viewport exposure tracking
+  const observedParents = new WeakMap();
+
+  // Floating Tooltip state
   let tooltipEl = null;
-  let activeSpan = null;
+  let activeTarget = null; // WordItem (Highlight mode) or HTMLElement span (fallback mode)
   let hoverOpenTimer = null;
   let hoverCloseTimer = null;
+  let hoveredWordItem = null;
+  let mouseMoveRaf = 0;
+  let lastMouseEvent = null;
 
   // Word Navigator (Ctrl+F style) state
   let navEl = null;
   let navOpen = false;
   let navFilter = 'all'; // 'all' | 'learning'
   let navIndex = -1;
-  let navActiveSpan = null;
+  let navActiveTarget = null;
 
   function isDomainExcluded(hostname, excludedList) {
     if (!hostname || !Array.isArray(excludedList)) return false;
@@ -62,6 +80,13 @@
     while (el) {
       if (SKIP_TAGS.has(el.tagName)) return true;
       if (el.isContentEditable) return true;
+      if (el.getAttribute) {
+        const ce = el.getAttribute('contenteditable');
+        if (ce === '' || ce === 'true' || ce === 'plaintext-only') return true;
+        const role = el.getAttribute('role');
+        if (role === 'textbox' || role === 'combobox' || role === 'searchbox') return true;
+        if (el.getAttribute('translate') === 'no') return true;
+      }
       if (el.classList && (
         el.classList.contains('kontext-word') ||
         el.id === 'kontext-tooltip-root' ||
@@ -69,10 +94,277 @@
       )) {
         return true;
       }
-      if (el.getAttribute && el.getAttribute('translate') === 'no') return true;
       el = el.parentElement;
     }
     return false;
+  }
+
+  // ==================== CSS Custom Highlight Helpers ====================
+  function isHighlightItemValid(item) {
+    if (!item || !item.textNode || !item.textNode.isConnected) return false;
+    const rec = modifiedNodes.get(item.textNode);
+    if (!rec || item.textNode.nodeValue !== rec.expectedText) return false;
+    const len = item.textNode.nodeValue.length;
+    return item.start >= 0 && item.end <= len && item.start < item.end;
+  }
+
+  function buildRangeForItem(item) {
+    try {
+      const r = document.createRange();
+      r.setStart(item.textNode, item.start);
+      r.setEnd(item.textNode, item.end);
+      item.range = r;
+      return r;
+    } catch (_) {
+      item.range = null;
+      return null;
+    }
+  }
+
+  function pruneAndCountHighlights() {
+    let liveCount = 0;
+    for (const [textNode, rec] of modifiedNodes.entries()) {
+      if (!textNode.isConnected || textNode.nodeValue !== rec.expectedText || rec.items.length === 0) {
+        modifiedNodes.delete(textNode);
+        continue;
+      }
+      liveCount += rec.items.length;
+    }
+    replacedCount = liveCount;
+  }
+
+  function refreshHighlights() {
+    if (!USE_HIGHLIGHT_API) return;
+    pruneAndCountHighlights();
+
+    const style = (state && state.settings && state.settings.visualStyle) || 'underline';
+    const wordRanges = [];
+    const masteredRanges = [];
+    const starredRanges = [];
+
+    for (const rec of modifiedNodes.values()) {
+      for (const item of rec.items) {
+        if (item.showingOrig) continue;
+        const r = buildRangeForItem(item);
+        if (!r) continue;
+        const prog = state && state.progress && state.progress[item.wordId];
+        if (prog && prog.starred) {
+          starredRanges.push(r);
+        } else if (prog && prog.status === 'mastered') {
+          masteredRanges.push(r);
+        } else {
+          wordRanges.push(r);
+        }
+      }
+    }
+
+    // Clear all base style buckets first
+    CSS.highlights.delete('skvorling-word-underline');
+    CSS.highlights.delete('skvorling-word-pill');
+    CSS.highlights.delete('skvorling-word-minimal');
+    CSS.highlights.delete('skvorling-mastered');
+    CSS.highlights.delete('skvorling-starred');
+
+    if (wordRanges.length > 0) {
+      const h = new Highlight(...wordRanges);
+      h.priority = 0;
+      CSS.highlights.set('skvorling-word-' + style, h);
+    }
+    if (masteredRanges.length > 0) {
+      const hm = new Highlight(...masteredRanges);
+      hm.priority = 1;
+      CSS.highlights.set('skvorling-mastered', hm);
+    }
+    if (starredRanges.length > 0) {
+      const hs = new Highlight(...starredRanges);
+      hs.priority = 2;
+      CSS.highlights.set('skvorling-starred', hs);
+    }
+
+    updateHoverHighlight();
+    updateNavHighlight();
+  }
+
+  function updateHoverHighlight() {
+    if (!USE_HIGHLIGHT_API) return;
+    CSS.highlights.delete('skvorling-hover');
+    const isHovering = !!(hoveredWordItem && isHighlightItemValid(hoveredWordItem));
+    document.documentElement.classList.toggle('kontext-word-hover', isHovering);
+    if (isHovering) {
+      const r = buildRangeForItem(hoveredWordItem);
+      if (r) {
+        const hh = new Highlight(r);
+        hh.priority = 3;
+        CSS.highlights.set('skvorling-hover', hh);
+      }
+    }
+  }
+
+  function updateNavHighlight() {
+    if (!USE_HIGHLIGHT_API) return;
+    CSS.highlights.delete('skvorling-nav-active');
+    if (navActiveTarget && navActiveTarget.isWordItem && isHighlightItemValid(navActiveTarget)) {
+      const r = buildRangeForItem(navActiveTarget);
+      if (r) {
+        const hn = new Highlight(r);
+        hn.priority = 4;
+        CSS.highlights.set('skvorling-nav-active', hn);
+      }
+    }
+  }
+
+  function setNodeValueSilently(textNode, val) {
+    isInternalMutation = true;
+    try {
+      textNode.nodeValue = val;
+      if (observer && typeof observer.takeRecords === 'function') {
+        observer.takeRecords();
+      }
+    } finally {
+      isInternalMutation = false;
+    }
+  }
+
+  function spliceHighlightItem(item, newFragment, removeItem) {
+    const textNode = item.textNode;
+    const rec = modifiedNodes.get(textNode);
+    if (!rec || !textNode.isConnected || textNode.nodeValue !== rec.expectedText) return false;
+
+    const oldStart = item.start;
+    const oldEnd = item.end;
+    const cur = textNode.nodeValue;
+    const nextVal = cur.slice(0, oldStart) + newFragment + cur.slice(oldEnd);
+    const delta = newFragment.length - (oldEnd - oldStart);
+
+    setNodeValueSilently(textNode, nextVal);
+    rec.expectedText = nextVal;
+
+    if (removeItem) {
+      rec.items = rec.items.filter((x) => x !== item);
+    } else {
+      item.end = oldStart + newFragment.length;
+    }
+
+    for (const other of rec.items) {
+      if (other !== item && other.start >= oldEnd) {
+        other.start += delta;
+        other.end += delta;
+      }
+    }
+
+    if (rec.items.length === 0) {
+      modifiedNodes.delete(textNode);
+    }
+    return true;
+  }
+
+  function restoreWordIdEverywhere(wordId) {
+    if (USE_HIGHLIGHT_API) {
+      for (const rec of Array.from(modifiedNodes.values())) {
+        // Restore from right to left inside each TextNode so indices stay clean
+        const matching = rec.items
+          .filter((it) => it.wordId === wordId)
+          .sort((a, b) => b.start - a.start);
+        for (const it of matching) {
+          spliceHighlightItem(it, it.original, true);
+        }
+      }
+      if (hoveredWordItem && hoveredWordItem.wordId === wordId) hoveredWordItem = null;
+      if (navActiveTarget && navActiveTarget.isWordItem && navActiveTarget.wordId === wordId) navActiveTarget = null;
+      refreshHighlights();
+      updateBadge();
+    } else {
+      document.querySelectorAll(`.kontext-word[data-kontext-id="${CSS.escape(wordId)}"]`).forEach((node) => {
+        node.replaceWith(document.createTextNode(node.dataset.kontextOriginal || ''));
+        replacedCount = Math.max(0, replacedCount - 1);
+      });
+      updateBadge();
+    }
+  }
+
+  function getWordItemAtPoint(clientX, clientY) {
+    if (!USE_HIGHLIGHT_API || modifiedNodes.size === 0) return null;
+
+    let textNode = null;
+    if (typeof document.caretPositionFromPoint === 'function') {
+      const pos = document.caretPositionFromPoint(clientX, clientY);
+      if (pos && pos.offsetNode && pos.offsetNode.nodeType === Node.TEXT_NODE) {
+        textNode = pos.offsetNode;
+      }
+    } else if (typeof document.caretRangeFromPoint === 'function') {
+      const r = document.caretRangeFromPoint(clientX, clientY);
+      if (r && r.startContainer && r.startContainer.nodeType === Node.TEXT_NODE) {
+        textNode = r.startContainer;
+      }
+    }
+
+    if (!textNode) return null;
+    const rec = modifiedNodes.get(textNode);
+    if (!rec || !textNode.isConnected || textNode.nodeValue !== rec.expectedText) return null;
+
+    const tol = 2;
+    for (const item of rec.items) {
+      const r = item.range || buildRangeForItem(item);
+      if (!r) continue;
+      const rects = r.getClientRects();
+      for (let i = 0; i < rects.length; i++) {
+        const rc = rects[i];
+        if (
+          clientX >= rc.left - tol &&
+          clientX <= rc.right + tol &&
+          clientY >= rc.top - tol &&
+          clientY <= rc.bottom + tol
+        ) {
+          return item;
+        }
+      }
+    }
+    return null;
+  }
+
+  // ==================== Target Accessor Abstraction (Highlight Item vs Legacy Span) ====================
+  function getTargetData(target) {
+    if (target && target.isWordItem) {
+      return {
+        wordId: target.wordId,
+        en: target.en,
+        surface: target.surface,
+        ru: target.ru,
+        orig: target.original,
+        ipa: target.ipa,
+        level: target.level,
+        cueMatched: target.cueMatched,
+        grammar: target.grammar,
+        utility: target.utility
+      };
+    }
+    return {
+      wordId: target.dataset.kontextId,
+      en: target.dataset.kontextEn,
+      surface: target.dataset.kontextSurface || target.dataset.kontextEn,
+      ru: target.dataset.kontextRu,
+      orig: target.dataset.kontextOriginal,
+      ipa: target.dataset.kontextIpa,
+      level: target.dataset.kontextLevel,
+      cueMatched: target.dataset.kontextCue === '1',
+      grammar: target.dataset.kontextGrammar || '',
+      utility: Number(target.dataset.kontextUtility) || 3
+    };
+  }
+
+  function getTargetRect(target) {
+    if (target && target.isWordItem) {
+      const r = buildRangeForItem(target);
+      if (r) {
+        const rects = r.getClientRects();
+        if (rects.length > 0) return rects[0];
+        return r.getBoundingClientRect();
+      }
+      return target.textNode && target.textNode.parentElement
+        ? target.textNode.parentElement.getBoundingClientRect()
+        : { top: 0, bottom: 0, left: 0, width: 0 };
+    }
+    return target.getBoundingClientRect();
   }
 
   function applyVisualStyleClass() {
@@ -80,6 +372,7 @@
     rootEl.classList.remove('kontext-style-underline', 'kontext-style-pill', 'kontext-style-minimal');
     const style = (state && state.settings && state.settings.visualStyle) || 'underline';
     rootEl.classList.add('kontext-style-' + style);
+    if (USE_HIGHLIGHT_API) refreshHighlights();
   }
 
   function speakWord(text) {
@@ -134,18 +427,9 @@
     return el;
   }
 
-  function renderTooltipContent(span) {
+  function renderTooltipContent(target) {
     const tip = ensureTooltip();
-    const wordId = span.dataset.kontextId;
-    const en = span.dataset.kontextEn;
-    const surface = span.dataset.kontextSurface || en;
-    const ru = span.dataset.kontextRu;
-    const orig = span.dataset.kontextOriginal;
-    const ipa = span.dataset.kontextIpa;
-    const level = span.dataset.kontextLevel;
-    const cueMatched = span.dataset.kontextCue === '1';
-    const grammar = span.dataset.kontextGrammar || '';
-    const utility = Number(span.dataset.kontextUtility) || 3;
+    const { wordId, en, surface, ru, orig, ipa, level, cueMatched, grammar, utility } = getTargetData(target);
 
     const prog = (state && state.progress && state.progress[wordId]) || {
       seen: 1,
@@ -203,8 +487,12 @@
       e.stopPropagation();
       const nowStarred = Storage.toggleStarred(state, wordId);
       scheduleStateSave();
-      span.classList.toggle('kontext-starred', nowStarred);
-      renderTooltipContent(span);
+      if (USE_HIGHLIGHT_API) {
+        refreshHighlights();
+      } else {
+        target.classList.toggle('kontext-starred', nowStarred);
+      }
+      renderTooltipContent(target);
     });
 
     tip.querySelector('[data-action="know"]').addEventListener('click', (e) => {
@@ -213,14 +501,14 @@
       scheduleStateSave();
       if (state.settings.hideMasteredWords !== false) {
         hideTooltipNow();
-        document.querySelectorAll(`.kontext-word[data-kontext-id="${CSS.escape(wordId)}"]`).forEach((node) => {
-          node.replaceWith(document.createTextNode(node.dataset.kontextOriginal || ''));
-          replacedCount = Math.max(0, replacedCount - 1);
-        });
-        updateBadge();
+        restoreWordIdEverywhere(wordId);
       } else {
-        span.classList.add('kontext-mastered');
-        renderTooltipContent(span);
+        if (USE_HIGHLIGHT_API) {
+          refreshHighlights();
+        } else {
+          target.classList.add('kontext-mastered');
+        }
+        renderTooltipContent(target);
         if (navOpen) updateNavigatorCounter();
       }
     });
@@ -230,20 +518,16 @@
       Storage.setWordStatus(state, wordId, 'hidden');
       scheduleStateSave();
       hideTooltipNow();
-      document.querySelectorAll(`.kontext-word[data-kontext-id="${CSS.escape(wordId)}"]`).forEach((node) => {
-        node.replaceWith(document.createTextNode(node.dataset.kontextOriginal || ''));
-        replacedCount = Math.max(0, replacedCount - 1);
-      });
-      updateBadge();
+      restoreWordIdEverywhere(wordId);
     });
   }
 
-  function positionTooltip(span) {
+  function positionTooltip(target) {
     const tip = ensureTooltip();
     tip.style.display = 'block';
     tip.style.visibility = 'hidden';
 
-    const rect = span.getBoundingClientRect();
+    const rect = getTargetRect(target);
     const tipRect = tip.getBoundingClientRect();
     const pad = 10;
 
@@ -259,21 +543,25 @@
     tip.style.visibility = 'visible';
   }
 
-  function showTooltipFor(span, countAsHover = true) {
-    activeSpan = span;
-    const wordId = span.dataset.kontextId;
+  function showTooltipFor(target, countAsHover = true) {
+    activeTarget = target;
+    const { wordId, surface, en } = getTargetData(target);
 
-    if (countAsHover && !span.dataset.kontextHovered) {
-      span.dataset.kontextHovered = '1';
-      Storage.recordHover(state, wordId);
-      scheduleStateSave();
+    if (countAsHover) {
+      const alreadyHovered = target.isWordItem ? target.hovered : target.dataset.kontextHovered === '1';
+      if (!alreadyHovered) {
+        if (target.isWordItem) target.hovered = true;
+        else target.dataset.kontextHovered = '1';
+        Storage.recordHover(state, wordId);
+        scheduleStateSave();
+      }
     }
 
-    renderTooltipContent(span);
-    positionTooltip(span);
+    renderTooltipContent(target);
+    positionTooltip(target);
 
     if (countAsHover && state.settings.autoSpeakOnHover) {
-      speakWord(span.dataset.kontextSurface || span.dataset.kontextEn);
+      speakWord(surface || en);
     }
   }
 
@@ -287,11 +575,28 @@
     clearTimeout(hoverOpenTimer);
     clearTimeout(hoverCloseTimer);
     if (tooltipEl) tooltipEl.style.display = 'none';
-    activeSpan = null;
+    activeTarget = null;
   }
 
   // ==================== Word Navigator (Ctrl+F style) ====================
-  function getNavigableSpans() {
+  function getNavigableTargets() {
+    if (USE_HIGHLIGHT_API) {
+      pruneAndCountHighlights();
+      const all = [];
+      for (const rec of modifiedNodes.values()) {
+        for (const item of rec.items) {
+          const el = item.textNode && item.textNode.parentElement;
+          if (!el || el.offsetParent === null) continue;
+          if (navFilter === 'learning') {
+            const p = state && state.progress && state.progress[item.wordId];
+            if (p && p.status === 'mastered') continue;
+          }
+          all.push(item);
+        }
+      }
+      return all;
+    }
+
     const all = Array.from(document.querySelectorAll('.kontext-word')).filter(
       (el) => el.offsetParent !== null
     );
@@ -325,7 +630,10 @@
     el.querySelector('#knPrev').addEventListener('click', () => jumpNavigator(-1));
     el.querySelector('#knNext').addEventListener('click', () => jumpNavigator(1));
     el.querySelector('#knSpeak').addEventListener('click', () => {
-      if (navActiveSpan) speakWord(navActiveSpan.dataset.kontextSurface || navActiveSpan.dataset.kontextEn);
+      if (navActiveTarget) {
+        const d = getTargetData(navActiveTarget);
+        speakWord(d.surface || d.en);
+      }
     });
     el.querySelector('#knFilter').addEventListener('click', () => {
       navFilter = navFilter === 'all' ? 'learning' : 'all';
@@ -346,43 +654,54 @@
 
   function updateNavigatorCounter() {
     if (!navEl) return;
-    const spans = getNavigableSpans();
+    const list = getNavigableTargets();
     const counter = navEl.querySelector('#knCounter');
-    if (spans.length === 0) {
+    if (list.length === 0) {
       counter.textContent = '0 / 0';
     } else {
-      const displayIdx = navIndex >= 0 && navIndex < spans.length ? navIndex + 1 : 0;
-      counter.textContent = `${displayIdx} / ${spans.length}`;
+      const displayIdx = navIndex >= 0 && navIndex < list.length ? navIndex + 1 : 0;
+      counter.textContent = `${displayIdx} / ${list.length}`;
     }
   }
 
   function jumpNavigator(delta) {
-    const spans = getNavigableSpans();
-    if (navActiveSpan) {
-      navActiveSpan.classList.remove('kontext-nav-active');
-      navActiveSpan = null;
+    const list = getNavigableTargets();
+    if (navActiveTarget) {
+      if (!navActiveTarget.isWordItem) navActiveTarget.classList.remove('kontext-nav-active');
+      navActiveTarget = null;
+      if (USE_HIGHLIGHT_API) updateNavHighlight();
     }
-    if (spans.length === 0) {
+    if (list.length === 0) {
       navIndex = -1;
       updateNavigatorCounter();
       return;
     }
 
     if (navIndex < 0) {
-      navIndex = delta >= 0 ? 0 : spans.length - 1;
+      navIndex = delta >= 0 ? 0 : list.length - 1;
     } else {
-      navIndex = (navIndex + delta + spans.length) % spans.length;
+      navIndex = (navIndex + delta + list.length) % list.length;
     }
 
-    const target = spans[navIndex];
-    navActiveSpan = target;
-    target.classList.add('kontext-nav-active');
-    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const target = list[navIndex];
+    navActiveTarget = target;
+    if (target.isWordItem) {
+      updateNavHighlight();
+      const parentEl = target.textNode && target.textNode.parentElement;
+      if (parentEl && typeof parentEl.scrollIntoView === 'function') {
+        parentEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    } else {
+      target.classList.add('kontext-nav-active');
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
     updateNavigatorCounter();
 
-    // Show tooltip gently after scroll settles without penalizing mastery
     setTimeout(() => {
-      if (navOpen && navActiveSpan === target && document.body.contains(target)) {
+      const stillAlive = target.isWordItem
+        ? isHighlightItemValid(target)
+        : document.body.contains(target);
+      if (navOpen && navActiveTarget === target && stillAlive) {
         showTooltipFor(target, false);
       }
     }, 280);
@@ -399,9 +718,10 @@
   function closeNavigator() {
     navOpen = false;
     if (navEl) navEl.style.display = 'none';
-    if (navActiveSpan) {
-      navActiveSpan.classList.remove('kontext-nav-active');
-      navActiveSpan = null;
+    if (navActiveTarget) {
+      if (!navActiveTarget.isWordItem) navActiveTarget.classList.remove('kontext-nav-active');
+      navActiveTarget = null;
+      if (USE_HIGHLIGHT_API) updateNavHighlight();
     }
     hideTooltipNow();
   }
@@ -412,15 +732,73 @@
       e.preventDefault();
       closeNavigator();
     } else if (e.key === 'Enter' || e.key === 'ArrowDown') {
-      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) return;
       e.preventDefault();
       jumpNavigator(e.shiftKey ? -1 : 1);
     } else if (e.key === 'ArrowUp') {
-      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable)) return;
       e.preventDefault();
       jumpNavigator(-1);
     }
   });
+
+  // ==================== Global Pointer Delegation for Highlight Mode ====================
+  if (USE_HIGHLIGHT_API) {
+    document.addEventListener('mousemove', (e) => {
+      if (modifiedNodes.size === 0) return;
+      lastMouseEvent = e;
+      if (mouseMoveRaf) return;
+      mouseMoveRaf = requestAnimationFrame(() => {
+        mouseMoveRaf = 0;
+        const ev = lastMouseEvent;
+        if (!ev) return;
+
+        // Ignore mouse inside our own floating tooltip / navigator
+        if (tooltipEl && tooltipEl.contains(ev.target)) return;
+        if (navEl && navEl.contains(ev.target)) return;
+
+        const hit = getWordItemAtPoint(ev.clientX, ev.clientY);
+        if (hit !== hoveredWordItem) {
+          hoveredWordItem = hit;
+          updateHoverHighlight();
+          clearTimeout(hoverOpenTimer);
+          if (hit) {
+            clearTimeout(hoverCloseTimer);
+            hoverOpenTimer = setTimeout(() => {
+              if (hoveredWordItem === hit && isHighlightItemValid(hit)) {
+                showTooltipFor(hit, true);
+              }
+            }, 180);
+          } else {
+            scheduleHideTooltip();
+          }
+        }
+      });
+    }, { passive: true });
+
+    document.addEventListener('click', (e) => {
+      if (modifiedNodes.size === 0) return;
+      if (tooltipEl && tooltipEl.contains(e.target)) return;
+      if (navEl && navEl.contains(e.target)) return;
+      const sel = window.getSelection && window.getSelection();
+      if (sel && !sel.isCollapsed) return;
+
+      const hit = getWordItemAtPoint(e.clientX, e.clientY);
+      if (!hit) return;
+
+      if (e.altKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        const nextText = hit.showingOrig ? hit.surface : hit.original;
+        hit.showingOrig = !hit.showingOrig;
+        spliceHighlightItem(hit, nextText, false);
+        refreshHighlights();
+        return;
+      }
+
+      speakWord(hit.surface || hit.en);
+    });
+  }
 
   // ==================== Viewport Exposure Observer ====================
   function setupIntersectionObserver() {
@@ -430,44 +808,104 @@
     intersectionObserver = new IntersectionObserver((entries) => {
       for (const ioEntry of entries) {
         if (!ioEntry.isIntersecting) continue;
-        const span = ioEntry.target;
-        intersectionObserver.unobserve(span);
+        const el = ioEntry.target;
+        intersectionObserver.unobserve(el);
 
-        const tid = setTimeout(() => {
-          if (!document.body.contains(span)) return;
-          if (span.dataset.kontextHovered === '1') return;
-          const wordId = span.dataset.kontextId;
-          if (!wordId || pendingExposureSaves.has(wordId)) return;
-          pendingExposureSaves.add(wordId);
-          Storage.recordExposure(state, wordId);
-          scheduleStateSave();
-        }, 1500);
-        pendingExposureTimers.push(tid);
+        if (USE_HIGHLIGHT_API) {
+          const textSet = observedParents.get(el);
+          if (!textSet) continue;
+          const snapshotNodes = Array.from(textSet);
+          const tid = setTimeout(() => {
+            if (!document.body.contains(el)) return;
+            for (const tn of snapshotNodes) {
+              const rec = modifiedNodes.get(tn);
+              if (!rec || !tn.isConnected || tn.nodeValue !== rec.expectedText) continue;
+              for (const item of rec.items) {
+                if (item.hovered || pendingExposureSaves.has(item.wordId)) continue;
+                pendingExposureSaves.add(item.wordId);
+                Storage.recordExposure(state, item.wordId);
+                scheduleStateSave();
+              }
+            }
+          }, 1500);
+          pendingExposureTimers.push(tid);
+        } else {
+          const span = el;
+          const tid = setTimeout(() => {
+            if (!document.body.contains(span)) return;
+            if (span.dataset.kontextHovered === '1') return;
+            const wordId = span.dataset.kontextId;
+            if (!wordId || pendingExposureSaves.has(wordId)) return;
+            pendingExposureSaves.add(wordId);
+            Storage.recordExposure(state, wordId);
+            scheduleStateSave();
+          }, 1500);
+          pendingExposureTimers.push(tid);
+        }
       }
     }, { threshold: 0.6 });
   }
 
   // ==================== DOM Processing ====================
-  function processTextNode(textNode) {
-    if (!textNode || !textNode.nodeValue || textNode.nodeValue.length < 25) return;
-    if (isNodeEditableOrSkipped(textNode)) return;
+  function processTextNodeHighlightMode(textNode, text, replacements) {
+    let out = '';
+    let cursor = 0;
+    const items = [];
 
-    const text = textNode.nodeValue;
-    const replacements = NLP.analyzeText(text, index, {
-      minSentenceWords: effective.minSentenceWords,
-      maxPerSentence: effective.maxPerSentence,
-      minWordGap: effective.minWordGap,
-      maxCefr: effective.maxCefr,
-      useRandomizer: effective.useRandomizer,
-      smartGrammar: effective.smartGrammar,
-      hideMasteredWords: IS_DEMO_PAGE ? false : effective.hideMasteredWords,
-      usePhrases: effective.usePhrases,
-      progressMap: IS_DEMO_PAGE ? {} : state.progress,
-      pageUsedIds
+    for (const rep of replacements) {
+      if (rep.start > cursor) {
+        out += text.slice(cursor, rep.start);
+      }
+      const newStart = out.length;
+      out += rep.replacement;
+      const newEnd = out.length;
+
+      items.push({
+        isWordItem: true,
+        textNode,
+        start: newStart,
+        end: newEnd,
+        range: null,
+        wordId: rep.entry.id,
+        en: rep.entry.en,
+        surface: rep.replacement,
+        ru: rep.entry.ru,
+        original: rep.original,
+        ipa: rep.entry.ipa || '',
+        level: rep.entry.level || 'A1',
+        cueMatched: !!rep.cueMatched,
+        grammar: rep.grammarLabel || '',
+        utility: Number(rep.utility) || 3,
+        hovered: false,
+        showingOrig: false
+      });
+      cursor = rep.end;
+    }
+
+    if (cursor < text.length) {
+      out += text.slice(cursor);
+    }
+
+    setNodeValueSilently(textNode, out);
+
+    modifiedNodes.set(textNode, {
+      originalText: text,
+      expectedText: out,
+      items
     });
 
-    if (replacements.length === 0) return;
+    if (intersectionObserver && textNode.parentElement) {
+      let set = observedParents.get(textNode.parentElement);
+      if (!set) {
+        set = new Set();
+        observedParents.set(textNode.parentElement, set);
+        intersectionObserver.observe(textNode.parentElement);
+      }
+      set.add(textNode);
+    }
+  }
 
+  function processTextNodeSpanMode(textNode, text, replacements) {
     const frag = document.createDocumentFragment();
     let cursor = 0;
 
@@ -532,8 +970,51 @@
     }
   }
 
+  function processTextNode(textNode) {
+    if (!textNode || !textNode.nodeValue || textNode.nodeValue.length < 25) return;
+    if (isNodeEditableOrSkipped(textNode)) return;
+
+    // Skip already-processed TextNodes whose content has not been overwritten by the host app
+    if (USE_HIGHLIGHT_API) {
+      const existing = modifiedNodes.get(textNode);
+      if (existing && textNode.nodeValue === existing.expectedText) return;
+      if (existing) modifiedNodes.delete(textNode);
+    }
+
+    const text = textNode.nodeValue;
+    const replacements = NLP.analyzeText(text, index, {
+      minSentenceWords: effective.minSentenceWords,
+      maxPerSentence: effective.maxPerSentence,
+      minWordGap: effective.minWordGap,
+      maxCefr: effective.maxCefr,
+      useRandomizer: effective.useRandomizer,
+      smartGrammar: effective.smartGrammar,
+      hideMasteredWords: IS_DEMO_PAGE ? false : effective.hideMasteredWords,
+      usePhrases: effective.usePhrases,
+      progressMap: IS_DEMO_PAGE ? {} : state.progress,
+      pageUsedIds
+    });
+
+    if (replacements.length === 0) return;
+
+    if (USE_HIGHLIGHT_API) {
+      processTextNodeHighlightMode(textNode, text, replacements);
+    } else {
+      processTextNodeSpanMode(textNode, text, replacements);
+    }
+  }
+
   function processSubtree(rootNode) {
     if (!rootNode) return;
+    if (rootNode.nodeType === Node.TEXT_NODE) {
+      if (rootNode.nodeValue && rootNode.nodeValue.length >= 25 && /[А-Яа-яЁё]{3,}/.test(rootNode.nodeValue)) {
+        processTextNode(rootNode);
+        if (USE_HIGHLIGHT_API) refreshHighlights();
+        updateBadge();
+      }
+      return;
+    }
+
     const walker = document.createTreeWalker(
       rootNode,
       NodeFilter.SHOW_TEXT,
@@ -556,21 +1037,54 @@
     for (const n of nodes) {
       processTextNode(n);
     }
+    if (USE_HIGHLIGHT_API) refreshHighlights();
     updateBadge();
   }
 
   function restoreAll() {
     hideTooltipNow();
-    if (navActiveSpan) {
-      navActiveSpan.classList.remove('kontext-nav-active');
-      navActiveSpan = null;
+    if (navActiveTarget) {
+      if (!navActiveTarget.isWordItem) navActiveTarget.classList.remove('kontext-nav-active');
+      navActiveTarget = null;
     }
+    hoveredWordItem = null;
+    document.documentElement.classList.remove('kontext-word-hover');
     if (observer) observer.disconnect();
     if (intersectionObserver) intersectionObserver.disconnect();
 
     pendingExposureTimers.forEach((tid) => clearTimeout(tid));
     pendingExposureTimers = [];
 
+    // Restore Zero-DOM-Mutation TextNodes cleanly in-place
+    if (modifiedNodes.size > 0) {
+      isInternalMutation = true;
+      try {
+        for (const [textNode, rec] of modifiedNodes.entries()) {
+          if (textNode.isConnected && textNode.nodeValue === rec.expectedText) {
+            textNode.nodeValue = rec.originalText;
+          }
+        }
+      } finally {
+        isInternalMutation = false;
+      }
+      modifiedNodes.clear();
+    }
+
+    if (USE_HIGHLIGHT_API) {
+      for (const key of [
+        'skvorling-word-underline',
+        'skvorling-word-pill',
+        'skvorling-word-minimal',
+        'skvorling-mastered',
+        'skvorling-starred',
+        'skvorling-hover',
+        'skvorling-nav-active'
+      ]) {
+        CSS.highlights.delete(key);
+      }
+    }
+
+    // Legacy span cleanup (fallback mode)
     const affectedParents = new Set();
     document.querySelectorAll('.kontext-word').forEach((span) => {
       const parent = span.parentNode;
@@ -596,9 +1110,29 @@
 
     const pendingNodes = new Set();
     observer = new MutationObserver((mutations) => {
+      if (isInternalMutation) return;
+      let structureRemoved = false;
+
       for (const mut of mutations) {
+        if (mut.type === 'characterData') {
+          const tn = mut.target;
+          if (tn && tn.nodeType === Node.TEXT_NODE) {
+            const rec = modifiedNodes.get(tn);
+            if (!rec || tn.nodeValue !== rec.expectedText) {
+              if (rec) modifiedNodes.delete(tn);
+              pendingNodes.add(tn);
+            }
+          }
+          continue;
+        }
+
+        if (mut.removedNodes && mut.removedNodes.length > 0) {
+          structureRemoved = true;
+        }
         for (const node of mut.addedNodes) {
-          if (
+          if (node.nodeType === Node.TEXT_NODE) {
+            pendingNodes.add(node);
+          } else if (
             node.nodeType === Node.ELEMENT_NODE &&
             node.id !== 'kontext-tooltip-root' &&
             node.id !== 'kontext-navigator-root' &&
@@ -608,20 +1142,29 @@
           }
         }
       }
-      if (pendingNodes.size === 0) return;
+
+      if (pendingNodes.size === 0 && !structureRemoved) return;
       clearTimeout(mutationTimer);
       mutationTimer = setTimeout(() => {
         const batch = Array.from(pendingNodes);
         pendingNodes.clear();
-        for (const el of batch) {
-          if (document.body.contains(el)) {
-            processSubtree(el);
+        for (const n of batch) {
+          if (n.isConnected && document.body.contains(n)) {
+            processSubtree(n);
           }
         }
-      }, 400);
+        if (USE_HIGHLIGHT_API) {
+          refreshHighlights();
+          updateBadge();
+        }
+      }, 350);
     });
 
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: USE_HIGHLIGHT_API
+    });
   }
 
   async function run() {
@@ -643,8 +1186,9 @@
     setupMutationObserver();
   }
 
-  // Expose helper for built-in demo page
+  // Expose helper for built-in demo page & diagnostics
   window.KontextPageAPI = {
+    engine: USE_HIGHLIGHT_API ? 'css-highlights' : 'span-fallback',
     setVisualStyle: async (styleName) => {
       const st = await Storage.loadState();
       st.settings.visualStyle = styleName;
@@ -685,6 +1229,7 @@
         return false;
       }
       if (msg.type === 'KONTEXT_GET_PAGE_STATS') {
+        if (USE_HIGHLIGHT_API) pruneAndCountHighlights();
         sendResponse({ count: replacedCount, hostname: window.location.hostname });
         return false;
       }

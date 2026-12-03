@@ -148,7 +148,7 @@
 #kontext-tooltip-root .kt-cue {
   font-size: 11px;
   color: #a5b4fc;
-  background: rgba(99, 102, 241, 0.14);
+  background: rgba(99, 102, 241, 0.16);
   border-radius: 6px;
   padding: 4px 8px;
   margin-bottom: 8px;
@@ -328,3 +328,54 @@
 /* v2.7 Non-jumping single-line tooltip action buttons */
 #kontext-tooltip-root .kt-btn { white-space: nowrap; }
 #kontext-tooltip-root .kt-btn-star { flex: 0 0 38px; font-size: 13px; }
+
+/* ==================== v2.11 Zero-DOM-Mutation React-Safe Highlights (CSS Custom Highlight API) ==================== */
+::highlight(skvorling-word-underline) {
+  text-decoration: underline dotted rgba(109, 118, 250, 0.88);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
+
+::highlight(skvorling-word-pill) {
+  background-color: rgba(99, 102, 241, 0.16);
+  text-decoration: underline solid rgba(99, 102, 241, 0.42);
+  text-underline-offset: 2px;
+}
+
+::highlight(skvorling-word-minimal) {
+  /* Clean text without visual decoration until hover */
+}
+
+::highlight(skvorling-mastered) {
+  text-decoration: underline dotted rgba(16, 185, 129, 0.65);
+  text-underline-offset: 2px;
+}
+
+::highlight(skvorling-starred) {
+  text-decoration: underline dotted rgba(245, 158, 11, 0.92);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
+
+::highlight(skvorling-hover) {
+  background-color: rgba(99, 102, 241, 0.20);
+  text-decoration: underline solid rgba(99, 102, 241, 0.88);
+  text-underline-offset: 2px;
+}
+
+::highlight(skvorling-nav-active) {
+  background-color: rgba(245, 158, 11, 0.36);
+  text-decoration: underline solid rgba(245, 158, 11, 0.95);
+  text-underline-offset: 2px;
+}
+
+/* Safe pointer cursor on hovered translated word (toggled on <html> without touching React nodes) */
+html.kontext-word-hover,
+html.kontext-word-hover body,
+html.kontext-word-hover * {
+  cursor: pointer !important;
+}
+html.kontext-word-hover #kontext-tooltip-root,
+html.kontext-word-hover #kontext-navigator-root {
+  cursor: default !important;
+}

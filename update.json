@@ -1,6 +1,6 @@
 {
-  "version": "2.10.0",
+  "version": "3.0.0",
   "storeUrl": "https://chromewebstore.google.com/detail/amcebmebglmoomgnfepdpnbeebnjabpf",
   "privacyUrl": "https://skvorling.ru/privacy.html",
-  "notes": "Skvorling официально опубликован в Chrome Web Store — установка в один клик и автообновления"
+  "notes": "Skvorling v3.0.0 — новый React-safe движок без мутации DOM (CSS Custom Highlight API) для стабильной работы в ВКонтакте и любых SPA"
 }
