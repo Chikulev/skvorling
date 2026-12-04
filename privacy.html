@@ -39,7 +39,7 @@
         <a href="./" class="brand">
           <img src="icons/icon48.png" alt="Skvorling" class="logo-img" width="30" height="30">
           <span>Skvorling</span>
-          <span class="version-pill">v3.1.0</span>
+          <span class="version-pill">v3.1.1</span>
         </a>
         <div class="nav-right">
           <a href="./" class="btn btn-ghost btn-sm">← На главную</a>
@@ -71,14 +71,14 @@
       </ul>
 
       <h2>3. Аналитика, реклама и передача третьим лицам</h2>
-      <p>В Skvorling отсутствуют сторонние трекеры, рекламные SDK, телеметрия и внешние API-запросы. Расширение работает полностью офлайн. Использование любых данных строго ограничено единственной целью расширения — обучением английскому языку (Chrome Web Store Limited Use).</p>
+      <p>В Skvorling отсутствуют сторонние трекеры, рекламные SDK и профилирование пользователей. При первой установке (и первой активации) отправляется один обезличенный технический сигнал (только версия расширения и тип браузера, без персональных данных и истории просмотров) для подсчёта числа установок; вся остальная работа со словами выполняется полностью локально в браузере (Chrome Web Store Limited Use).</p>
 
       <h2>4. Удаление данных и контакты</h2>
       <p>Вы можете в любой момент сбросить весь прогресс в разделе «Настройки» дашборда или полностью удалить расширение из браузера. По любым вопросам: <a href="https://t.me/Chikulev" target="_blank" rel="noopener">Telegram @Chikulev</a> · <a href="https://chikulev.ru" target="_blank" rel="noopener">chikulev.ru</a>.</p>
 
       <section class="privacy-en">
         <h2>English Summary (for Chrome Web Store Review)</h2>
-        <p><strong>Skvorling</strong> processes webpage text <strong>100% locally inside the user's browser</strong> to replace selected Russian words with English equivalents for passive language learning. No browsing history, webpage content, or personal data is ever collected, logged, sold, or transmitted to any developer or third-party server.</p>
+        <p><strong>Skvorling</strong> processes webpage text <strong>100% locally inside the user's browser</strong> to replace selected Russian words with English equivalents for passive language learning. No browsing history, webpage content, or personal data is ever collected, logged, sold, or transmitted to any developer or third-party server. On first install (and first activation), a single anonymous technical ping (extension version and browser type only, zero personal data) is sent solely to count installations.</p>
         <ul>
           <li><code>storage</code>: saves user preferences, vocabulary progress, and starred words in <code>chrome.storage.local</code> and optionally syncs compact progress via the user's own Chrome profile (<code>chrome.storage.sync</code>).</li>
           <li><code>activeTab</code> &amp; content scripts: applies local in-page word replacement and provides the popup/navigator UI on the active page.</li>
