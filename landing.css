@@ -940,3 +940,50 @@ html, body { max-width: 100%; overflow-x: clip; }
   .wiki-callout, .cws-launchpad, .prog-box { padding: 24px 18px; }
   .footer-monument { font-size: clamp(44px, 14vw, 96px); }
 }
+
+/* ==================== v3.1.1 HERO PILL FIT + MOBILE ZERO-JUMP + INTERESTING MOBILE HEADER ==================== */
+.kinetic-word-wrap {
+  min-width: 0 !important;
+  width: fit-content;
+  justify-content: center;
+  padding: 0 18px;
+  gap: 10px;
+}
+
+@media (max-width: 768px) {
+  /* Interesting, balanced mobile header: Brand + version on left, sleek 'Пример →' pill on right */
+  .navbar { display: block !important; }
+  .nav-links { display: none !important; }
+  .nav-right { display: flex !important; align-items: center; gap: 0; }
+  .nav-right .theme-switcher,
+  .nav-right [data-cws-cta="nav"] { display: none !important; }
+  .nav-right .btn-ghost {
+    display: inline-flex !important;
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+    padding: 6px 13px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .nav-inner { justify-content: space-between; padding: 10px 16px; }
+  .version-pill { display: inline-flex !important; font-size: 10px; padding: 2px 7px; }
+
+  /* Zero-jump locked 3-line Hero H1 on mobile (even longest word 'привычные' fits on line 2!) */
+  .hero h1 {
+    font-size: clamp(20px, 5.5vw, 36px) !important;
+    line-height: 1.12;
+  }
+  .hero-line-2 {
+    flex-wrap: nowrap !important;
+    white-space: nowrap !important;
+    gap: 0.2em;
+  }
+  .kinetic-word-wrap {
+    padding: 0 10px !important;
+    gap: 6px;
+    height: 1.18em;
+    border-radius: 10px;
+  }
+  .kinetic-ipa { display: none !important; }
+}
