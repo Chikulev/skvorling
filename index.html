@@ -51,7 +51,7 @@
       <a href="#top" class="brand">
         <img src="icons/icon48.png" alt="Skvorling" class="logo-img" width="28" height="28">
         <span>Skvorling</span>
-        <span class="version-pill" data-skvorling-version>v3.1.1</span>
+        <span class="version-pill" data-skvorling-version>v3.3.0</span>
       </a>
       <nav class="nav-links" aria-label="Разделы сайта">
         <a href="#playground">Песочница</a>
@@ -449,9 +449,9 @@
     <div class="container">
       <div class="section-head">
         <span class="section-eyebrow">06 · История релизов</span>
-        <h2>Последняя версия: <span class="en-serif" data-skvorling-version>v3.1.1</span></h2>
+        <h2>Последняя версия: <span class="en-serif" data-skvorling-version>v3.3.0</span></h2>
         <p>Расширение обновляется автоматически через Chrome Web Store. Текущую версию всегда можно посмотреть в попапе Skvorling рядом с логотипом.</p>
-        <div class="ver-check-pill" id="verStatusBadge">✓ Актуальная версия в Chrome Web Store: v3.1.1</div>
+        <div class="ver-check-pill" id="verStatusBadge">✓ Актуальная версия в Chrome Web Store: <span data-skvorling-version>v3.3.0</span></div>
       </div>
 
       <div class="cl-filters" id="clFilters">
@@ -462,9 +462,16 @@
       </div>
 
       <div class="timeline" id="clTimeline">
-        <div class="tl-item tl-latest" data-cats="product design">
+        <div class="tl-item tl-latest" data-cats="product nlp design">
           <div class="tl-card">
-            <div class="cl-head"><span class="cl-ver">v3.1.1</span><span class="cl-tag">Актуальная</span><span class="tl-cat">Попап без скролла · Телеметрия установок</span></div>
+            <div class="cl-head"><span class="cl-ver">v3.3.0</span><span class="cl-tag">Актуальная</span><span class="tl-cat">SM-2 · Shadow DOM · Ускорение сайта</span></div>
+            <strong>Интервальные повторения SM-2, изоляция Shadow DOM и ускорение сайта в 8,5×</strong>
+            <p>Добавлен алгоритм интервальных повторений SM-2 в карточках и в приоритете слов на странице; тултип и навигатор перенесены в Shadow DOM; устранена гонка записи прогресса между вкладками и закрыта XSS-уязвимость в дашборде; на сайте внедрена ленивая загрузка словаря и добавлен фундамент для словаря v4.0 (уровень C2).</p>
+          </div>
+        </div>
+        <div class="tl-item" data-cats="product design">
+          <div class="tl-card">
+            <div class="cl-head"><span class="cl-ver">v3.1.1</span><span class="tl-cat">Попап без скролла · Телеметрия установок</span></div>
             <strong>Компактный попап 420px без скролла и обезличенный учёт новых установок</strong>
             <p>Попап расширен до 420px и перекомпонован так, чтобы полностью помещаться без вертикального скролла; добавлена кликабельная ссылка на skvorling.ru и кнопка сайта в шапке; добавлен одноразовый обезличенный сигнал новой установки (без новых разрешений в manifest.json).</p>
           </div>
