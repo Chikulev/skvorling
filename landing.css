@@ -987,3 +987,28 @@ html, body { max-width: 100%; overflow-x: clip; }
   }
   .kinetic-ipa { display: none !important; }
 }
+
+/* Accessibility: Skip link & Reduced Motion (v3.2.1) */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 10000;
+  padding: 10px 16px;
+  background: #111827;
+  color: #FFFFFF;
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip-link:focus {
+  left: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

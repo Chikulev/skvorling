@@ -410,20 +410,195 @@
       .replace(/"/g, '&quot;');
   }
 
+  // ==================== Shadow DOM UI Isolation (v3.2.0) ====================
+  const SHADOW_UI_CSS = `:host([data-skvorling-theme="dark"]) .kontext-tooltip, :host([data-skvorling-theme="dark"]) .kontext-nav { background: #18181b; color: #f4f4f5; border-color: #27272a; }
+:host { all: initial; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif; }
+.kontext-word.kontext-nav-active {
+  background-color: rgba(200, 255, 61, 0.65) !important;
+  color: #090a0d !important;
+  padding: 0 3px;
+}
+#kontext-tooltip-root.kontext-tooltip {
+  all: initial;
+  position: fixed;
+  z-index: 2147483647;
+  width: 296px;
+  box-sizing: border-box;
+  font-family: "Golos Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #f5f4f0;
+  background: rgba(9, 10, 13, 0.96);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  padding: 15px 17px 14px;
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  animation: skvCouturePop 170ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+#kontext-tooltip-root .kt-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 9px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+#kontext-tooltip-root .kt-word-group { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; }
+#kontext-tooltip-root .kt-en {
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+#kontext-tooltip-root .kt-ipa {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: #a1a4b0;
+}
+#kontext-tooltip-root .kt-badges { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+#kontext-tooltip-root .kt-badge {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; letter-spacing: 0.03em;
+}
+#kontext-tooltip-root .kt-core { background: rgba(200, 255, 61, 0.16); color: #c8ff3d; }
+#kontext-tooltip-root .kt-level-A1 { background: #c8ff3d; color: #090a0d; }
+#kontext-tooltip-root .kt-level-A2 { background: rgba(0, 229, 153, 0.2); color: #00e599; }
+#kontext-tooltip-root .kt-level-B1 { background: rgba(255, 255, 255, 0.12); color: #f5f4f0; }
+#kontext-tooltip-root .kt-level-B2 { background: rgba(251, 191, 36, 0.2); color: #fbbf24; }
+#kontext-tooltip-root .kt-level-C1 { background: rgba(244, 63, 94, 0.22); color: #fda4af; }
+
+#kontext-tooltip-root .kt-translation { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+#kontext-tooltip-root .kt-ru { font-size: 15px; font-weight: 600; color: #f5f4f0; }
+#kontext-tooltip-root .kt-lemma { font-size: 12px; font-weight: 400; color: #a1a4b0; }
+#kontext-tooltip-root .kt-grammar {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px; color: #00e599;
+}
+#kontext-tooltip-root .kt-cue {
+  font-size: 11px; color: #c8ff3d; background: rgba(200, 255, 61, 0.10);
+  border: 1px solid rgba(200, 255, 61, 0.22); border-radius: 9px; padding: 5px 9px; margin-bottom: 10px;
+}
+#kontext-tooltip-root .kt-progress-row { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; }
+#kontext-tooltip-root .kt-bar { flex: 1; height: 4px; background: rgba(255, 255, 255, 0.12); border-radius: 999px; overflow: hidden; }
+#kontext-tooltip-root .kt-bar-fill { height: 100%; background: linear-gradient(90deg, #00e599, #c8ff3d); border-radius: 999px; transition: width 220ms ease; }
+#kontext-tooltip-root .kt-status { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10.5px; color: #a1a4b0; white-space: nowrap; }
+
+#kontext-tooltip-root .kt-actions { display: flex; gap: 6px; }
+#kontext-tooltip-root .kt-btn {
+  flex: 1; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.06);
+  color: #f5f4f0; font-family: inherit; font-size: 11.5px; font-weight: 600;
+  padding: 6px 8px; border-radius: 999px; cursor: pointer; white-space: nowrap; text-align: center;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+#kontext-tooltip-root .kt-btn:hover { background: #ffffff; color: #090a0d; border-color: #ffffff; }
+#kontext-tooltip-root .kt-btn:active { transform: scale(0.96); }
+#kontext-tooltip-root .kt-btn-speak, #kontext-tooltip-root .kt-btn-hide { flex: 0 0 36px; }
+#kontext-tooltip-root .kt-btn-star { flex: 0 0 38px; font-size: 13px; }
+#kontext-tooltip-root .kt-btn-star.is-starred { background: rgba(251, 191, 36, 0.22); border-color: rgba(251, 191, 36, 0.55); color: #fde047; }
+#kontext-tooltip-root .kt-btn-know:hover { background: #c8ff3d; border-color: #c8ff3d; color: #090a0d; }
+#kontext-tooltip-root .kt-btn-hide:hover { background: #f43f5e; border-color: #f43f5e; color: #ffffff; }
+
+/* ==================== Floating Bilingual Couture Navigator Capsule ==================== */
+#kontext-navigator-root.kontext-nav {
+  all: initial;
+  position: fixed;
+  top: 18px;
+  right: 22px;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: rgba(9, 10, 13, 0.94);
+  backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  font-family: "Golos Text", -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #f5f4f0;
+  font-size: 12.5px;
+  user-select: none;
+  animation: skvCouturePop 170ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+#kontext-navigator-root .kn-brand {
+  width: 24px; height: 24px; border-radius: 999px;
+  background: #c8ff3d; color: #090a0d;
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px;
+}
+#kontext-navigator-root .kn-counter {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-weight: 700; font-variant-numeric: tabular-nums; min-width: 48px; text-align: center; color: #f5f4f0;
+}
+#kontext-navigator-root .kn-filter {
+  background: rgba(200, 255, 61, 0.14); border: 1px solid rgba(200, 255, 61, 0.35);
+  color: #c8ff3d; font-family: inherit; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+}
+#kontext-navigator-root .kn-divider { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.14); margin: 0 2px; }
+#kontext-navigator-root .kn-btn {
+  background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.1); color: #f5f4f0;
+  font-family: inherit; font-size: 12.5px; font-weight: 700; width: 28px; height: 28px; border-radius: 999px;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  transition: background 140ms ease, color 140ms ease, transform 120ms ease;
+}
+#kontext-navigator-root .kn-btn:hover { background: #c8ff3d; color: #090a0d; border-color: #c8ff3d; }
+#kontext-navigator-root .kn-btn:active { transform: scale(0.94); }
+#kontext-navigator-root .kn-close:hover { background: #f43f5e; color: #ffffff; border-color: #f43f5e; }`;
+  let tooltipHost = null;
+  let navHost = null;
+
+  function syncShadowTheme(hostEl) {
+    if (!hostEl) return;
+    const th = (state && state.settings && state.settings.uiTheme) || document.documentElement.getAttribute('data-skvorling-theme') || 'colorful';
+    hostEl.setAttribute('data-skvorling-theme', th);
+    if (hostEl.shadowRoot) {
+      const wrap = hostEl.shadowRoot.firstElementChild;
+      if (wrap && wrap.nextElementSibling) wrap.nextElementSibling.setAttribute('data-skvorling-theme', th);
+    }
+  }
+
+  function isEventInsideOwnUI(ev) {
+    if (!ev) return false;
+    const path = typeof ev.composedPath === 'function' ? ev.composedPath() : [ev.target];
+    return path.some((n) => n === tooltipHost || n === tooltipEl || n === navHost || n === navEl);
+  }
+
   // ==================== Tooltip UI ====================
   function ensureTooltip() {
-    if (tooltipEl) return tooltipEl;
+    if (tooltipEl) {
+      syncShadowTheme(tooltipHost);
+      return tooltipEl;
+    }
+    const host = document.createElement('div');
+    host.id = 'skvorling-tooltip-host';
+    host.style.cssText = 'position:fixed;top:0;left:0;z-index:2147483647;pointer-events:none;';
+    let mountTarget = document.documentElement;
+    if (typeof host.attachShadow === 'function') {
+      const shadow = host.attachShadow({ mode: 'open' });
+      const st = document.createElement('style');
+      st.textContent = SHADOW_UI_CSS;
+      shadow.appendChild(st);
+      mountTarget = shadow;
+      document.documentElement.appendChild(host);
+      tooltipHost = host;
+    }
     const el = document.createElement('div');
     el.id = 'kontext-tooltip-root';
     el.className = 'kontext-tooltip';
     el.setAttribute('role', 'tooltip');
     el.style.display = 'none';
+    el.style.pointerEvents = 'auto';
 
     el.addEventListener('mouseenter', () => clearTimeout(hoverCloseTimer));
     el.addEventListener('mouseleave', () => scheduleHideTooltip());
 
-    document.documentElement.appendChild(el);
+    mountTarget.appendChild(el);
     tooltipEl = el;
+    syncShadowTheme(tooltipHost);
     return el;
   }
 
@@ -625,7 +800,22 @@
       <button type="button" class="kn-btn kn-close" id="knClose" title="Закрыть (Esc)">✕</button>
     `;
 
-    document.documentElement.appendChild(el);
+    const host = document.createElement('div');
+    host.id = 'skvorling-nav-host';
+    host.style.cssText = 'position:fixed;top:0;left:0;z-index:2147483646;pointer-events:none;';
+    el.style.pointerEvents = 'auto';
+    if (typeof host.attachShadow === 'function') {
+      const shadow = host.attachShadow({ mode: 'open' });
+      const st = document.createElement('style');
+      st.textContent = SHADOW_UI_CSS;
+      shadow.appendChild(st);
+      shadow.appendChild(el);
+      document.documentElement.appendChild(host);
+      navHost = host;
+      syncShadowTheme(navHost);
+    } else {
+      document.documentElement.appendChild(el);
+    }
     navEl = el;
 
     el.querySelector('#knPrev').addEventListener('click', () => jumpNavigator(-1));
@@ -727,7 +917,9 @@
     hideTooltipNow();
   }
 
-  document.addEventListener('keydown', (e) => {
+  let globalListenersAttached = false;
+
+  function onDocKeydown(e) {
     if (!navOpen) return;
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -741,67 +933,89 @@
       e.preventDefault();
       jumpNavigator(-1);
     }
-  });
+  }
 
-  // ==================== Global Pointer Delegation for Highlight Mode ====================
-  if (USE_HIGHLIGHT_API) {
-    document.addEventListener('mousemove', (e) => {
-      if (modifiedNodes.size === 0) return;
-      lastMouseEvent = e;
-      if (mouseMoveRaf) return;
-      mouseMoveRaf = requestAnimationFrame(() => {
-        mouseMoveRaf = 0;
-        const ev = lastMouseEvent;
-        if (!ev) return;
+  function onDocMouseMove(e) {
+    if (modifiedNodes.size === 0) return;
+    lastMouseEvent = e;
+    if (mouseMoveRaf) return;
+    mouseMoveRaf = requestAnimationFrame(() => {
+      mouseMoveRaf = 0;
+      const ev = lastMouseEvent;
+      if (!ev) return;
 
-        // Ignore mouse inside our own floating tooltip / navigator
-        if (tooltipEl && tooltipEl.contains(ev.target)) return;
-        if (navEl && navEl.contains(ev.target)) return;
+      if (isEventInsideOwnUI(ev)) return;
 
-        const hit = getWordItemAtPoint(ev.clientX, ev.clientY);
-        if (hit !== hoveredWordItem) {
-          hoveredWordItem = hit;
-          document.dispatchEvent(new CustomEvent('skvorling:hover', {
-            detail: hit ? { en: hit.en, ipa: hit.ipa, level: hit.level, surface: hit.surface } : null
-          }));
-          updateHoverHighlight();
-          clearTimeout(hoverOpenTimer);
-          if (hit) {
-            clearTimeout(hoverCloseTimer);
-            hoverOpenTimer = setTimeout(() => {
-              if (hoveredWordItem === hit && isHighlightItemValid(hit)) {
-                showTooltipFor(hit, true);
-              }
-            }, 180);
-          } else {
-            scheduleHideTooltip();
-          }
+      const hit = getWordItemAtPoint(ev.clientX, ev.clientY);
+      if (hit !== hoveredWordItem) {
+        hoveredWordItem = hit;
+        document.dispatchEvent(new CustomEvent('skvorling:hover', {
+          detail: hit ? { en: hit.en, ipa: hit.ipa, level: hit.level, surface: hit.surface } : null
+        }));
+        updateHoverHighlight();
+        clearTimeout(hoverOpenTimer);
+        if (hit) {
+          clearTimeout(hoverCloseTimer);
+          hoverOpenTimer = setTimeout(() => {
+            if (hoveredWordItem === hit && isHighlightItemValid(hit)) {
+              showTooltipFor(hit, true);
+            }
+          }, 180);
+        } else {
+          scheduleHideTooltip();
         }
-      });
-    }, { passive: true });
-
-    document.addEventListener('click', (e) => {
-      if (modifiedNodes.size === 0) return;
-      if (tooltipEl && tooltipEl.contains(e.target)) return;
-      if (navEl && navEl.contains(e.target)) return;
-      const sel = window.getSelection && window.getSelection();
-      if (sel && !sel.isCollapsed) return;
-
-      const hit = getWordItemAtPoint(e.clientX, e.clientY);
-      if (!hit) return;
-
-      if (e.altKey) {
-        e.preventDefault();
-        e.stopPropagation();
-        const nextText = hit.showingOrig ? hit.surface : hit.original;
-        hit.showingOrig = !hit.showingOrig;
-        spliceHighlightItem(hit, nextText, false);
-        refreshHighlights();
-        return;
       }
-
-      speakWord(hit.surface || hit.en);
     });
+  }
+
+  function onDocClick(e) {
+    if (modifiedNodes.size === 0) return;
+    if (isEventInsideOwnUI(e)) return;
+    const sel = window.getSelection && window.getSelection();
+    if (sel && !sel.isCollapsed) return;
+
+    const hit = getWordItemAtPoint(e.clientX, e.clientY);
+    if (!hit) return;
+
+    if (e.altKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      const nextText = hit.showingOrig ? hit.surface : hit.original;
+      hit.showingOrig = !hit.showingOrig;
+      spliceHighlightItem(hit, nextText, false);
+      refreshHighlights();
+      return;
+    }
+
+    speakWord(hit.surface || hit.en);
+  }
+
+  function onWinScroll() {
+    if (!navOpen && tooltipEl && tooltipEl.style.display !== 'none') {
+      hideTooltipNow();
+    }
+  }
+
+  function attachGlobalListeners() {
+    if (globalListenersAttached) return;
+    globalListenersAttached = true;
+    document.addEventListener('keydown', onDocKeydown);
+    window.addEventListener('scroll', onWinScroll, { passive: true });
+    if (USE_HIGHLIGHT_API) {
+      document.addEventListener('mousemove', onDocMouseMove, { passive: true });
+      document.addEventListener('click', onDocClick);
+    }
+  }
+
+  function detachGlobalListeners() {
+    if (!globalListenersAttached) return;
+    globalListenersAttached = false;
+    document.removeEventListener('keydown', onDocKeydown);
+    window.removeEventListener('scroll', onWinScroll);
+    if (USE_HIGHLIGHT_API) {
+      document.removeEventListener('mousemove', onDocMouseMove);
+      document.removeEventListener('click', onDocClick);
+    }
   }
 
   // ==================== Viewport Exposure Observer ====================
@@ -1046,6 +1260,7 @@
   }
 
   function restoreAll() {
+    detachGlobalListeners();
     hideTooltipNow();
     if (navActiveTarget) {
       if (!navActiveTarget.isWordItem) navActiveTarget.classList.remove('kontext-nav-active');
@@ -1187,6 +1402,7 @@
 
     setupIntersectionObserver();
     processSubtree(document.body);
+    attachGlobalListeners();
     setupMutationObserver();
   }
 
@@ -1240,11 +1456,7 @@
     });
   }
 
-  window.addEventListener('scroll', () => {
-    if (!navOpen && tooltipEl && tooltipEl.style.display !== 'none') {
-      hideTooltipNow();
-    }
-  }, { passive: true });
+
 
   run();
 })();

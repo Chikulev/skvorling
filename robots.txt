@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://skvorling.ru/sitemap.xml

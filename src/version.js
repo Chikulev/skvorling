@@ -1,8 +1,8 @@
-// Single source of truth for Skvorling version across Popup, Dashboard, Demo, and Landing (including GitHub Pages).
+// Single source of truth for Skvorling version across Extension, Popup, Dashboard, Demo, and Landing.
 (function (root) {
   'use strict';
 
-  const FALLBACK_VERSION = '3.1.1';
+  const FALLBACK_VERSION = '3.3.0';
 
   function getSkvorlingVersion() {
     try {

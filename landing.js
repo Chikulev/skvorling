@@ -36,10 +36,43 @@ const CHROME_WEB_STORE_URL = 'https://chromewebstore.google.com/detail/amcebmebg
 'use strict';
 
 (async function initLanding() {
-  const NLP = window.KontextNLP;
-  const Storage = window.KontextStorage;
-  const DICT = window.KONTEXT_DICTIONARY || [];
-  const getActivePackEntries = window.getActivePackEntries || (() => []);
+  let NLP = window.KontextNLP;
+  let Storage = window.KontextStorage;
+  let DICT = window.KONTEXT_DICTIONARY || [];
+  let getActivePackEntries = window.getActivePackEntries || (() => []);
+  // ==================== LAZY DEMO ENGINE LOADER (v3.2.1: -460 KB off First Paint) ====================
+  let demoEnginePromise = null;
+  function loadScriptOnce(src) {
+    return new Promise((resolve, reject) => {
+      if (document.querySelector(`script[data-lazy-src="${src}"]`)) return resolve();
+      const s = document.createElement('script');
+      s.src = src;
+      s.dataset.lazySrc = src;
+      s.async = false;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error('Failed to load ' + src));
+      document.body.appendChild(s);
+    });
+  }
+  function ensureDemoEngine() {
+    if (window.KontextNLP && Array.isArray(window.KONTEXT_DICTIONARY) && window.KONTEXT_DICTIONARY.length > 0) {
+      return Promise.resolve();
+    }
+    if (!demoEnginePromise) {
+      demoEnginePromise = loadScriptOnce('src/dictionary.js')
+        .then(() => loadScriptOnce('src/packs.js'))
+        .then(() => loadScriptOnce('src/nlp.js'))
+        .then(() => loadScriptOnce('src/storage.js'))
+        .then(() => {
+          NLP = window.KontextNLP;
+          Storage = window.KontextStorage;
+          DICT = window.KONTEXT_DICTIONARY || [];
+          getActivePackEntries = window.getActivePackEntries || (() => []);
+        });
+    }
+    return demoEnginePromise;
+  }
+
 
   // ==================== 1. WORKING 3-THEME SWITCHER + POPUP SYNC ====================
   const lpThemeSwitcher = document.getElementById('lpThemeSwitcher');
@@ -309,6 +342,39 @@ const CHROME_WEB_STORE_URL = 'https://chromewebstore.google.com/detail/amcebmebg
   }
 
   function renderTransformedParagraphs(container, paragraphs, opts) {
+    if (!NLP || !DICT || DICT.length === 0) {
+      if (!container.dataset.skvPending) {
+        container.dataset.skvPending = '1';
+        const observerTarget = container.closest('section') || container;
+        const triggerLoad = () => {
+          ensureDemoEngine().then(() => {
+            delete container.dataset.skvPending;
+            renderTransformedParagraphs(container, paragraphs, opts);
+          }).catch(() => {});
+        };
+        if (typeof IntersectionObserver !== 'undefined') {
+          const io = new IntersectionObserver((entries) => {
+            if (entries.some((e) => e.isIntersecting)) {
+              io.disconnect();
+              triggerLoad();
+            }
+          }, { rootMargin: '500px 0px' });
+          io.observe(observerTarget);
+        } else {
+          triggerLoad();
+        }
+      }
+      // Show original Russian text cleanly until lazy engine hydrates
+      if (!container.textContent.trim()) {
+        container.innerHTML = '';
+        for (const para of paragraphs) {
+          const pEl = document.createElement('p');
+          pEl.textContent = para;
+          container.appendChild(pEl);
+        }
+      }
+      return 0;
+    }
     const idx = NLP.buildIndex(DICT, [], getActivePackEntries(opts.packs || []));
     const pageUsedIds = new Set();
     let totalReplaced = 0;
@@ -424,7 +490,11 @@ const CHROME_WEB_STORE_URL = 'https://chromewebstore.google.com/detail/amcebmebg
 
   function renderProgression() {
     const stageNum = Number(progSlider.value);
-    const stage = NLP.IMMERSION_STAGES.find((s) => s.stage === stageNum) || NLP.IMMERSION_STAGES[0];
+    if (!NLP || !NLP.IMMERSION_STAGES) {
+        ensureDemoEngine().then(() => renderProgression(stageNum)).catch(() => {});
+        return;
+      }
+      const stage = NLP.IMMERSION_STAGES.find((s) => s.stage === stageNum) || NLP.IMMERSION_STAGES[0];
     progBadge.textContent = `Уровень ${stage.stage} · ${stage.name} (${stage.maxCefr})`;
     progDesc.textContent = stage.desc;
     renderTransformedParagraphs(progPreview, [PROG_SENTENCE], {

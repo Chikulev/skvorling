@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
 
-  const CEFR_ORDER = { A1: 1, A2: 2, B1: 3, B2: 4, C1: 5 };
+  const CEFR_ORDER = { A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 };
 
   const NOUN_ENDINGS = new Set([
     '', 'а', 'я', 'у', 'ю', 'ом', 'ем', 'ём', 'ой', 'ей', 'ёй', 'ою', 'ею',
@@ -114,11 +114,38 @@
     return current;
   }
 
+  
+  // ==================== MODULAR DICTIONARY REGISTRY (v4.0 Foundation) ====================
+  const DICT_PARTS = new Map();
+  function registerDictionaryPart(partName, entries) {
+    if (!partName || !Array.isArray(entries)) return 0;
+    DICT_PARTS.set(String(partName), entries);
+    return entries.length;
+  }
+  function getAllRegisteredEntries(baseList) {
+    const seen = new Set();
+    const out = [];
+    const pushArr = (arr) => {
+      if (!Array.isArray(arr)) return;
+      for (const e of arr) {
+        if (!e || !e.id || seen.has(e.id)) continue;
+        seen.add(e.id);
+        out.push(e);
+      }
+    };
+    pushArr(baseList);
+    for (const partEntries of DICT_PARTS.values()) pushArr(partEntries);
+    if (Array.isArray(root.SKVORLING_DICT_PARTS)) {
+      for (const part of root.SKVORLING_DICT_PARTS) pushArr(part);
+    }
+    return out;
+  }
+
   function buildIndex(dictionary, customWords, packEntries) {
     const exactMap = new Map();
     const stemBuckets = new Map();
     const participleBuckets = new Map();
-    const allEntries = [...dictionary, ...(Array.isArray(packEntries) ? packEntries : [])];
+    const allEntries = [...getAllRegisteredEntries(dictionary), ...(Array.isArray(packEntries) ? packEntries : [])];
 
     if (Array.isArray(customWords)) {
       for (const cw of customWords) {
@@ -610,6 +637,7 @@
 
         if (wordProg) {
           if (wordProg.starred) score += 22;
+          if (options.useSM2 !== false && wordProg.srs && typeof wordProg.srs.nextReviewAt === 'number' && wordProg.srs.nextReviewAt <= Date.now()) score += 20;
           if (wordProg.status === 'mastered') score -= 20;
           else if ((wordProg.hovers || 0) > 0) score += 18;
           else if ((wordProg.seen || 0) > 0) score += 8;
@@ -704,6 +732,8 @@
     IMMERSION_STAGES,
     CONTEXT_PHRASES,
     getStageForMastered,
+    registerDictionaryPart,
+    getAllRegisteredEntries,
     buildIndex,
     matchWord,
     splitSentences,
@@ -715,5 +745,6 @@
     module.exports = api;
   } else {
     root.KontextNLP = api;
+    root.SkvorlingNLP = api;
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this);
